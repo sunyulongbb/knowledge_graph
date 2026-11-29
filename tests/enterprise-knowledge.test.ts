@@ -265,3 +265,27 @@ test('Enterprise interactions persist in entity with read ACL, idempotent likes 
     else process.env.KNOWLEDGE_STORAGE_BACKEND = previous;
   }
 });
+
+test('multilingual entity patches preserve other languages and expose alias maps', () => {
+  const store = new EnterpriseKnowledgeStore(new ArangoClient({ url: 'http://arango', username: 'u', password: 'p' }));
+  const first = store.patch(null, {
+    id: 'languages', labels: { zh: '地球', en: 'Earth', ja: '地球' },
+    descriptions: { zh: '行星', en: 'Planet' },
+    aliases_by_language: { zh: ['蓝星'], en: ['Terra'] },
+  }, 7, owner);
+  const edited = store.patch(first, { name: '地球星', description: '太阳系行星', aliases: ['蓝色星球'] }, 7, owner);
+  expect(edited.labels.en.value).toBe('Earth');
+  expect(edited.labels.zh.value).toBe('地球星');
+  expect(edited.descriptions.en.value).toBe('Planet');
+  expect(edited.aliases.en[0].value).toBe('Terra');
+  const english = store.patch(edited, { language: 'en', name: 'The Earth' }, 7, owner);
+  expect(english.labels.en.value).toBe('The Earth');
+  expect(english.labels.ja.value).toBe('地球');
+  const cleared = store.patch(english, { labels: { ja: '' }, aliases_by_language: { en: [] } }, 7, owner);
+  expect(cleared.labels.ja).toBeUndefined();
+  expect(cleared.labels.zh.value).toBe('地球星');
+  expect(cleared.aliases.en).toBeUndefined();
+  expect(arangoNodeResponse(edited, owner).aliases_by_language.en[0].value).toBe('Terra');
+  expect(edited.search_text).toContain('Earth');
+  expect(entityDocument({ id: 'canonical', labels: { en: 'Earth' }, descriptions: { en: 'Planet' }, aliases_by_language: { en: ['Terra'] } }).labels.en.value).toBe('Earth');
+});

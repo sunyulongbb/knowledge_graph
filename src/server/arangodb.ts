@@ -541,7 +541,7 @@ function localizedEntry(value: unknown, language: string): LocalizedValue | null
   return { language: entryLanguage, value: text };
 }
 
-function localizedValueMap(raw: unknown, defaultLanguage = "zh"): LocalizedValueMap {
+export function localizedValueMap(raw: unknown, defaultLanguage = "zh"): LocalizedValueMap {
   const parsed = parseLocalizedInput(raw);
   const result: LocalizedValueMap = {};
   const add = (value: unknown, language: string) => {
@@ -568,7 +568,7 @@ function localizedValueMap(raw: unknown, defaultLanguage = "zh"): LocalizedValue
   return result;
 }
 
-function localizedAliasMap(raw: unknown, defaultLanguage = "zh"): LocalizedAliasMap {
+export function localizedAliasMap(raw: unknown, defaultLanguage = "zh"): LocalizedAliasMap {
   const parsed = parseLocalizedInput(raw);
   const result: LocalizedAliasMap = {};
   const seen = new Set<string>();
@@ -624,7 +624,7 @@ function referencedEntityIds(value: unknown): string[] {
 
 export function entityDocument(node: Record<string, any>, syncVersion?: string, classIds: string[] = []) {
   const { name, description, aliases, ...fields } = node;
-  const labels = localizedValueMap(name), descriptions = localizedValueMap(description), aliasMap = localizedAliasMap(aliases);
+  const labels = localizedValueMap(node.labels ?? name), descriptions = localizedValueMap(node.descriptions ?? description), aliasMap = localizedAliasMap(node.aliases_by_language ?? aliases);
   return {
     ...fields,
     _key: documentKey(fields.id),

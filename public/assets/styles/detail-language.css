@@ -1,0 +1,62 @@
+/* Restrict local Latin faces to Latin glyphs so mixed Chinese/English text
+   uses the right font without inserting spans into the editable document. */
+@font-face {
+  font-family:"Knowledge Latin";
+  src:local("Georgia"),local("Times New Roman"),local("Liberation Serif"),local("DejaVu Serif");
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F;
+}
+@font-face {
+  font-family:"Knowledge Latin";
+  src:local("Georgia Bold"),local("Georgia-Bold"),local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Liberation Serif Bold"),local("DejaVu Serif Bold");
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F;
+}
+@font-face {
+  font-family:"Knowledge Latin";
+  src:local("Georgia Italic"),local("Georgia-Italic"),local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Liberation Serif Italic"),local("DejaVu Serif Italic");
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+  unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F;
+}
+@font-face {
+  font-family:"Knowledge Latin";
+  src:local("Georgia Bold Italic"),local("Georgia-BoldItalic"),local("Times New Roman Bold Italic"),local("TimesNewRomanPS-BoldItalicMT"),local("Liberation Serif Bold Italic"),local("DejaVu Serif Bold Italic");
+  font-style:italic;
+  font-weight:700;
+  font-display:swap;
+  unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F;
+}
+.detail-inner {
+  --detail-reading-font:"Knowledge Latin","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Hiragino Sans GB",sans-serif;
+}
+#wikiView { --wiki-reading-font:var(--detail-reading-font); }
+#wikiTopTitle, #wikiTopDesc, #wikiAliases { font-family:var(--detail-reading-font); }
+.detail-language-label, .detail-language-missing { font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif; }
+.detail-language-controls { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 6px; }
+.detail-language-controls .btn[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+.detail-language-controls .btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.detail-language-note { font-size:12px; margin:0 0 10px; }
+.detail-language-pair { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.detail-language-value { display:block; min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.detail-language-label { display:block; font-size:11px; font-weight:400; color:var(--muted); margin-bottom:4px; }
+.detail-language-missing { color:var(--muted); font-size:13px; font-weight:400; }
+@media(max-width:600px) { .detail-language-pair { grid-template-columns:minmax(0,1fr); gap:8px; } }
+.detail-knowledge-edit-dialog { width:min(760px,calc(100vw - 32px)); max-height:85vh; box-sizing:border-box; overflow:auto; background:var(--surface-0); color:var(--fg); border:1px solid var(--border-strong); border-radius:14px; padding:24px; }
+.detail-knowledge-edit-dialog::backdrop { background:rgb(0 0 0 / .45); }
+.detail-knowledge-edit-dialog h2 { margin:0 0 18px; font-size:20px; }
+.detail-knowledge-edit-columns { display:flex; gap:16px; }
+.detail-knowledge-edit-columns fieldset { flex:1; min-width:0; border:1px solid var(--border-strong); border-radius:8px; padding:12px; }
+.detail-knowledge-edit-dialog label { display:flex; flex-direction:column; gap:6px; margin:10px 0; font-size:13px; }
+.detail-knowledge-edit-dialog textarea { resize:vertical; }
+.detail-knowledge-edit-actions { display:flex; justify-content:flex-end; gap:8px; }
+#wikiView[contenteditable="true"] { min-height:120px; outline:none; border:0; background:transparent; cursor:text; overflow-wrap:anywhere; }
+#wikiView[contenteditable="true"]:empty::before { content:attr(data-placeholder); color:var(--muted); pointer-events:none; }
+.knowledge-body-save-tools { display:flex; align-items:center; gap:8px; min-height:24px; margin-top:8px; font-size:12px; color:var(--muted); }
+.knowledge-body-save-tools[hidden], .knowledge-body-save-tools [hidden] { display:none !important; }
+@media(max-width:600px) { .detail-knowledge-edit-columns { flex-direction:column; } .detail-knowledge-edit-dialog { padding:16px; } }

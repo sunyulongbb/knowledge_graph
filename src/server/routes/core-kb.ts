@@ -1,3 +1,4 @@
+import { saveImageAsset } from '../image-assets.ts';
 import { fetchWikidataEntity } from '../wikidata-import.ts';
 import { randomKnowledge } from '../random-knowledge.ts';
 import { definedClassEntityFilterSql, ontologyTypeFilterSql } from '../ontology-filter.ts';
@@ -3837,35 +3838,10 @@ export async function handleCoreKbRoutes(
       if (!file) {
         return new Response("No file uploaded", { status: 400 });
       }
-      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-      const allowedExts = [
-        "jpg",
-        "jpeg",
-        "png",
-        "gif",
-        "webp",
-        "svg",
-        "bmp",
-        "ico",
-        "avif",
-        "heif",
-        "mov",
-      ];
-      if (!allowedExts.includes(ext)) {
-        return new Response("Invalid image file type", { status: 400 });
-      }
-      const maxSize = 20 * 1024 * 1024;
-      if (typeof file.size === "number" && file.size > maxSize) {
-        return new Response("图片文件过大，请上传不超过 20MB 的图片。", {
-          status: 413,
-        });
-      }
-      const filename = `${crypto.randomUUID()}.${ext}`;
-      const filePath = resolve(NODE_IMAGE_UPLOADS_DIR, filename);
-      const arrayBuffer = await file.arrayBuffer();
-      writeFileSync(filePath, Buffer.from(arrayBuffer));
-      const fileUrl = `/static/uploads/${appFolder}/node-images/${filename}`;
-      return Response.json({ ok: true, url: fileUrl });
+      try {
+        const asset = await saveImageAsset(file, NODE_IMAGE_UPLOADS_DIR, `/static/uploads/${appFolder}/node-images`);
+        return Response.json({ ok: true, ...asset });
+      } catch (error) { return Response.json({ error: String(error) }, { status: 400 }); }
     } catch (e) {
       console.error(e);
       return new Response("Error uploading image", { status: 500 });

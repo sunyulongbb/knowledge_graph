@@ -743,6 +743,7 @@
   }
 
   function clearDetailPanel() {
+    window.kbKnowledgeInlineEditor?.reset();
     try {
       resetDetailPdfViewer();
       const tb = document.getElementById("detailAttrList");
@@ -1674,6 +1675,8 @@
   }
 
   async function loadNodeDetailInline(nodeId, options = {}) {
+    wikiTextLoadSeq += 1;
+    window.kbDetailEditor?.reset();
     const deleteKnowledgeButton = document.getElementById('btnDetailDeleteKnowledge');
     if (deleteKnowledgeButton) { deleteKnowledgeButton.hidden = true; deleteKnowledgeButton.onclick = null; }
     if (!nodeId) return;
@@ -2046,6 +2049,9 @@
           wikiAliases.style.display = "none";
         }
       }
+      window.kbDetailLanguage?.show(doc);
+      window.kbKnowledgeInlineEditor?.prepare(doc);
+      window.kbDetailEditor?.show(doc, () => loadNodeDetailInline(nodeId, options));
       const wikiTopVideo = document.getElementById("wikiTopVideo");
       if (wikiTopVideo) {
         wikiTopVideo.innerHTML = "";
@@ -2963,7 +2969,7 @@
             dp && dp.dataset && dp.dataset.entityId
               ? dp.dataset.entityId
               : fullId;
-          if (entityForWiki) await loadWikiInline(entityForWiki, "zh");
+          if (entityForWiki) await loadWikiInline(entityForWiki);
         } catch (e) {
           // best-effort: do not block detail rendering on wiki fetch failures
           console.error("loadWikiInline failed", e);
@@ -3317,7 +3323,13 @@
     view.innerHTML = localMediaHtml(html);
   }
 
-  async function loadWikiInline(entityId, lang = "zh") {
+  let wikiTextLoadSeq = 0;
+  let wikiTextLoading = false;
+  async function loadWikiInline(entityId) {
+    const sequence = ++wikiTextLoadSeq;
+    wikiTextLoading = true;
+    const database = window.getCurrentDbParam();
+    const isCurrent = () => sequence === wikiTextLoadSeq && database === window.getCurrentDbParam() && String(document.getElementById('detailPanel')?.dataset.entityId || '').replace(/^entity\//, '') === String(entityId || '').replace(/^entity\//, '');
     try {
       // normalize to entity/<id>
       if (entityId && !entityId.startsWith("entity/")) {
@@ -3328,12 +3340,12 @@
       const url = new URL("/api/wiki/page", window.location.origin);
       appendDetailDb(url);
       url.searchParams.set("entityId", entityId);
-      url.searchParams.set("lang", lang);
       // do not auto-create wiki page from node metadata; avoid syncing node description into markdown
       url.searchParams.set("create_if_missing", "0");
       const resp = await fetch(url);
       if (!resp.ok) throw new Error("wiki not found");
       const data = await resp.json();
+      if (!isCurrent()) return;
       const page = data.page || {};
       const view = document.getElementById("wikiView");
       try {
@@ -3367,6 +3379,7 @@
         }
       }
 
+      if (!page.md && !page.html) view.textContent = '暂无知识内容。';
       // Update popup TOC
       if (typeof updateToc === "function") updateToc();
 
@@ -3471,20 +3484,25 @@
         document.getElementById("wikiStateInline").value =
           page.state || "published";
       } catch {}
+      window.kbKnowledgeInlineEditor?.mount(entityId, page.md || '');
       // load revisions and backlinks (use normalized id for keys)
-      await loadRevisionsInline(entityId, lang);
+      await loadRevisionsInline(entityId);
       await loadBacklinksInline(entityId);
     } catch (e) {
+      if (!isCurrent()) return;
       const view = document.getElementById("wikiView");
       if (view)
         view.innerHTML =
           '<div class="muted">暂无百科内容，点击“编辑百科”创建。</div>';
       const be = document.getElementById("btnEditWiki");
       if (be) be.style.display = "none";
+    } finally {
+      if (sequence === wikiTextLoadSeq) wikiTextLoading = false;
     }
   }
 
-  async function saveWikiInline(entityId, lang = "zh") {
+  async function saveWikiInline(entityId) {
+    if (wikiTextLoading) { window.alert('正文正在加载，请稍后保存'); return; }
     if (Number(document.getElementById('wikiEditInline')?.dataset.imageUploads || 0) > 0) {
       window.alert('\u8bf7\u7b49\u5f85\u56fe\u7247\u4e0a\u4f20\u5b8c\u6210\u540e\u518d\u4fdd\u5b58');
       return;
@@ -3521,7 +3539,6 @@
     const state = document.getElementById("wikiStateInline").value;
     const payload = {
       entityId,
-      lang,
       md,
       summary,
       state,
@@ -3538,9 +3555,8 @@
       return;
     }
     // reload and display the saved wiki for the same entity
-    await loadWikiInline(entityId, lang);
     toggleWikiModeInline(false);
-    await loadRevisionsInline(entityId, lang);
+    await loadWikiInline(entityId);
   }
 
   async function loadRevisionsInline(entityId, lang = "zh") {
@@ -3646,7 +3662,7 @@
       }
       const data = await resp.json();
       const entityId = "entity/" + pageKey.split(":")[0];
-      await loadWikiInline(entityId, pageKey.split(":")[1]);
+      await loadWikiInline(entityId);
       await loadRevisionsInline(entityId, pageKey.split(":")[1]);
       closeRevisionPreviewInline();
       alert("已回滚，新版本号: " + data.revNo);
@@ -3694,12 +3710,12 @@
         be.addEventListener("click", () => {
           // show inline editor for current selected id
           const id =
-            window.kbSelectedRowId ||
+            document.getElementById('detailPanel')?.dataset.entityId || window.kbSelectedRowId ||
             (document.getElementById("fId") &&
               document.getElementById("fId").value) ||
             "";
           if (!id) return alert("未选择实体");
-          loadWikiInline(id, "zh");
+          loadWikiInline(id);
           toggleWikiModeInline(true);
         });
 
@@ -3712,7 +3728,7 @@
               document.getElementById("fId").value) ||
             "";
           if (!id) return alert("未选择实体");
-          await saveWikiInline(id, "zh");
+          await saveWikiInline(id);
         });
       const btnSaveTop = document.getElementById("btnSaveWikiInlineTop");
       if (btnSaveTop)
@@ -3723,11 +3739,11 @@
               document.getElementById("fId").value) ||
             "";
           if (!id) return alert("未选择实体");
-          await saveWikiInline(id, "zh");
+          await saveWikiInline(id);
         });
       const btnCancel = document.getElementById("btnCancelWikiInline");
       if (btnCancel)
-        btnCancel.addEventListener("click", () => toggleWikiModeInline(false));
+        btnCancel.addEventListener("click", () => { toggleWikiModeInline(false); const id = document.getElementById('detailPanel')?.dataset.entityId; if (id) void loadWikiInline(id); });
       const btnRestore = document.getElementById("btnRestoreRevInline");
       if (btnRestore)
         btnRestore.addEventListener("click", restoreRevisionInline);

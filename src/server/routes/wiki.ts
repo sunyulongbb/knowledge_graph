@@ -1,6 +1,7 @@
 import { db } from "../db.ts";
 import { getKnowledgeUser, isAdmin } from "../auth-context.ts";
 import { marked } from "marked";
+import { knowledgeText } from '../../shared/knowledge-text.ts';
 
 marked.setOptions({
   gfm: true,
@@ -69,17 +70,25 @@ export async function handleWikiRoutes(req: Request, url: URL, method: string) {
     try {
       const body = (await req.json()) as any;
       const entityId = body.entityId || body.entity_id;
-      const content = body.md || body.content;
+      const content = body.md ?? body.content ?? '';
+      if (typeof content !== 'string') throw new TypeError('正文必须为文本');
 
       if (!entityId) {
         return new Response("Missing entity_id", { status: 400 });
       }
 
       const dbId = entityId.replace("entity/", "");
-      db.run("UPDATE nodes SET wiki_md = ?, updated_by_user_id = ? WHERE id = ?", [content, getKnowledgeUser(req).id, dbId]);
+      const saved = db.transaction(() => {
+        const node = db.query('SELECT wiki_md, data FROM nodes WHERE id = ?').get(dbId) as any;
+        if (!node) return false;
+        db.run('UPDATE nodes SET wiki_md = ?, updated_by_user_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [content, getKnowledgeUser(req).id, dbId]);
+        return true;
+      })();
+      if (!saved) return Response.json({ error: '知识不存在' }, { status: 404 });
 
       return Response.json({ ok: true });
     } catch (e) {
+      if (e instanceof TypeError) return Response.json({ error: e.message }, { status: 400 });
       console.error(e);
       return new Response("Error saving wiki", { status: 500 });
     }
@@ -94,10 +103,11 @@ export async function handleWikiRoutes(req: Request, url: URL, method: string) {
 
     const dbId = entityId.replace("entity/", "");
     const node = db
-      .query("SELECT wiki_md FROM nodes WHERE id = ?")
+      .query("SELECT wiki_md, data FROM nodes WHERE id = ?")
       .get(dbId) as any;
 
-    const md = node?.wiki_md ?? "";
+    if (!node) return Response.json({ error: '知识不存在' }, { status: 404 });
+    const md = knowledgeText(node);
     const normalizedMd = normalizeMarkdownTables(md);
     const html = md ? await marked.parse(normalizedMd) : "";
 

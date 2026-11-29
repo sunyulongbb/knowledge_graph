@@ -3,7 +3,7 @@ import { knowledgeMedia } from '../shared/knowledge-media.ts';
 import { randomUUID } from 'node:crypto';
 import {
   ArangoClient, arangoDatabaseName, configFromEnvironment,
-  documentKey, entityDocument, edgeDocuments, ensureApplicationDatabase,
+  documentKey, entityDocument, edgeDocuments, ensureApplicationDatabase, localizedValueMap, localizedAliasMap,
 } from './arangodb.ts';
 import { normalizeEntityTaxonomy } from '../shared/entity-taxonomy.ts';
 import { normalizeDatatype, normalizeStatement, uiDatatype, valueTypeFor } from '../shared/wikidata.ts';
@@ -49,7 +49,7 @@ export function arangoNodeResponse(node: Doc, user: KnowledgeUser | null): Doc {
   const description = localizedText(node.descriptions) || node.description || '';
   return {
     ...data, ...fields, id, _id: id, name, label: name, label_zh: name,
-    description, desc_zh: description, aliases, aliases_zh: aliases,
+    description, desc_zh: description, aliases, aliases_zh: aliases, aliases_by_language: node.aliases || {},
     image_metadata: json(node.image_metadata, []), tags: json(node.tags, []), images, image: images[0] || '', covers, cover: covers.find((value: string) => value.trim()) || '',
     videos, video: videos[0] || '', categories, categoryIds: categories,
     classes: categories.map((id: string) => ({ id, name: id })), categoryLabels: categories,
@@ -294,8 +294,33 @@ export class EnterpriseKnowledgeStore {
       id, project_id: projectId, visibility: 'public', owner_user_id: user.id || null,
       creator_username: user.username, created_at: now, name: '', description: '', aliases: {},
     };
-    for (const key of ['name', 'description', 'aliases', 'link', 'pdf', 'wiki_md']) {
+    for (const key of ['link', 'pdf']) {
       if (input[key] !== undefined) row[key] = input[key];
+    }
+    if (input.wiki_md_by_language !== undefined) throw new KnowledgeStoreError('知识正文仅支持单一文本，请使用 wiki_md');
+    if (input.wiki_md !== undefined) {
+      if (typeof input.wiki_md !== 'string') throw new KnowledgeStoreError('正文必须为文本');
+      row.wiki_md = input.wiki_md;
+    }
+    const language = typeof input.language === 'string' && input.language.trim() ? input.language.trim() : 'zh';
+    for (const [legacy, canonical, normalize] of [
+      ['name', 'labels', localizedValueMap], ['description', 'descriptions', localizedValueMap],
+      ['aliases', 'aliases_by_language', localizedAliasMap],
+    ] as const) {
+      const storage = canonical === 'aliases_by_language' ? 'aliases' : canonical;
+      const raw = input[canonical] ?? input[legacy];
+      if (raw === undefined) continue;
+      const existing = { ...(previous?.[storage] || {}) };
+      let parsed = raw;
+      if (typeof raw === 'string') {
+        try { const value = JSON.parse(raw); if (value && typeof value === 'object') parsed = value; } catch {}
+      }
+      const languages = parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !('value' in parsed)
+        ? Object.keys(parsed) : [language];
+      for (const key of languages) delete existing[key];
+      Object.assign(existing, normalize(raw, language));
+      row[storage] = existing;
+      row[legacy] = existing;
     }
     for (const key of ['images', 'covers', 'videos']) {
       if (input[key] !== undefined) {

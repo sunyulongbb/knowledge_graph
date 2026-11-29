@@ -1,3 +1,5 @@
+import { handleImageAssets } from './image-assets.ts';
+import { knowledgeText } from '../../shared/knowledge-text.ts';
 import { fetchWikipediaMarkdown } from '../wikipedia-import.ts';
 import { wikidataImportStream } from '../wikidata-import-stream.ts';
 import { fetchWikidataEntity, directWikidataTargets } from '../wikidata-import.ts';
@@ -47,7 +49,7 @@ const schemaReadPaths = new Set(['/api/kb/ontologies', '/api/kb/ontology/tree', 
 const propertyWritePaths = new Set(['/api/kb/property_create', '/api/kb/property_update', '/api/kb/property_delete', '/api/kb/ontology/property']);
 export const enterpriseMediaPath = (path: string) => /^\/static\/uploads\/(?:.*\/)?(node-images|node-videos|node-pdfs)\//i.test(path.replace(/\/{2,}/g, '/'));
 export function enterpriseKnowledgePath(path: string) {
-  if (path === '/api/kb/tags') return true;
+  if (path === '/api/kb/tags' || path === '/api/kb/upload-image' || path.startsWith('/api/kb/image-assets')) return true;
   return enterpriseMediaPath(path) || /^\/api\/kb\/(?:discover\/|geography\/|reports(?:\/|$)|node(?:s)?(?:\/|$)|node-types$|entity(?:_|\/)|attributes(?:\/|$)|relations(?:\/|$)|graph$|edge$|stats$|classes$|gallery_|knowledge-|entry(?:\/|$)|shorts_|fetch$|clean\/)/.test(path)
     || path.startsWith('/api/wiki/') || path.startsWith('/api/knowledge/') || path.startsWith('/api/comments/') || path.startsWith('/api/sparql/import');
 }
@@ -73,6 +75,22 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
             if (error?.status !== 404 || error?.body?.errorNum !== 1228) backendError = error;
             continue;
           }
+          if (!readable && user && /\/[a-f0-9]{64}\./.test(url.pathname)) {
+            try {
+              const owned = await deps.store.query(project!.name, 'FOR a IN image_assets FILTER a.owner == @owner AND @path IN [a.originalUrl, a.previewUrl, a.thumbnailUrl] LIMIT 1 RETURN 1', { owner: user.id, path: url.pathname });
+              readable = owned.length > 0;
+            } catch (error: any) { if (error.status !== 404) throw error; }
+          }
+          if (!readable && /\/[a-f0-9]{64}\.[a-z]+$/.test(url.pathname)) {
+            const preview = url.pathname.replace(/\.[a-z]+$/, '.preview.webp');
+            readable = await deps.store.mediaReadable(project!.name, preview, user);
+          }
+          if (!readable && /\.(preview|thumb)\.webp$/.test(url.pathname)) {
+            const base = url.pathname.replace(/\.(preview|thumb)\.webp$/, '');
+            for (const ext of ['jpg','jpeg','png','gif','webp','heic','heif','avif','bmp','ico','svg']) {
+              if (await deps.store.mediaReadable(project!.name, base + '.' + ext, user)) { readable = true; break; }
+            }
+          }
           if (readable) return await deps.serveMedia?.(req, url.pathname) || new Response('Not Found', { status: 404 });
         }
         if (backendError) throw backendError;
@@ -84,6 +102,14 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
       const user = deps.getUser(req);
       const path = url.pathname;
       const store = deps.store;
+      if (path === '/api/kb/upload-image' || path.startsWith('/api/kb/image-assets')) {
+        const response = await handleImageAssets(req, url, store, project, user, Boolean(user && deps.canCreate(user, project)));
+        if (path.endsWith('/associate') && response.ok && deps.sync) {
+          try { await deps.sync.afterWrite(database); }
+          catch (error) { console.error('Image association saved; search synchronization will retry', error); }
+        }
+        return response;
+      }
       if (path === '/api/kb/reports' || path.startsWith('/api/kb/reports/')) {
         return await handleEnterpriseReports(req, url, method, {
           store, project, user,
@@ -904,11 +930,13 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
         }
         if (path === '/api/wiki/page' && method === 'GET') {
           const node = await store.require(database, id, user);
-          const md = String(node.wiki_md || '');
+          const md = knowledgeText(node);
           return Response.json({ page: { md, html: md ? await marked.parse(md) : '' } });
         }
         if (path === '/api/wiki/page/save' && method === 'POST') {
-          await store.update(database, id, { wiki_md: body.md ?? body.content ?? '' }, loggedIn());
+          const md = body.md ?? body.content ?? '';
+          if (typeof md !== 'string') throw new KnowledgeStoreError('正文必须为文本');
+          await store.update(database, id, { wiki_md: md }, loggedIn());
           return Response.json({ ok: true, sync: await synchronizeWrite() });
         }
         // Never fall through to a legacy SQLite knowledge endpoint in Enterprise.

@@ -78,6 +78,7 @@
   </script>
   <link rel="stylesheet" href="/assets/styles/app.css?v=20261120-category-hierarchy" />
   <link rel="stylesheet" href="/assets/styles/home-discovery.css?v=20261125-detail-graph" />
+  <link rel="stylesheet" href="/assets/styles/home-top-navigation.css?v=20261129-mega-menu" />
   <link rel="stylesheet" href="/assets/styles/shorts-page.css?v=20261127-image-caption" />
   <link rel="stylesheet" href="/assets/styles/knowledge-card-tags.css?v=20261111-1" />
   <link rel="stylesheet" href="/assets/styles/search-trends.css?v=20261116-search-polish" />
@@ -89,6 +90,7 @@
   <link rel="stylesheet" href="/assets/styles/home-waterfall.css?v=20261111-knowledge-notes" />
   <link rel="stylesheet" href="/assets/styles/home-popular.css?v=20261120-borderless" />
   <link rel="stylesheet" href="/assets/styles/home-news.css?v=20261120-two-rows" />
+  <link rel="stylesheet" href="/assets/styles/detail-language.css?v=20261129-mixed-fonts" />
   <link rel="stylesheet" href="/assets/styles/knowledge-learning.css?v=20261110-full-width" />
   <link rel="stylesheet" href="/assets/styles/learning-journey.css?v=20261111-celebrate" />
   <link rel="stylesheet" href="/assets/generated/ontology-tree.css" />
@@ -3783,6 +3785,7 @@
               <div class="detail-entity-navigation" role="group" aria-label="切换实体">
                 <button id="btnDetailOpenGraph" class="btn detail-open-graph" type="button" title="查看当前知识的关系图"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i><span>关系图</span></button>
                 <button id="btnDetailDeleteKnowledge" class="btn danger" type="button" hidden><i class="fa-solid fa-trash-can" aria-hidden="true"></i> 删除知识</button>
+                <button id="btnDetailEditKnowledge" class="btn" type="button" hidden><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 编辑知识</button>
                 <button id="btnDetailPrevious" class="btn" type="button" disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 上一个</button>
                 <button id="btnDetailNext" class="btn" type="button" disabled>下一个 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
               </div>
@@ -3804,14 +3807,17 @@
                 <div id="wikiTopVideo" style="display:none;"></div>
                 <div id="wikiTopPdf" style="display:none;"></div>
               </div>
+              <div class="detail-language-controls" role="group" aria-label="知识显示语言 / Display language">
+                <button type="button" class="btn" data-detail-language="zh" aria-pressed="true">中文</button>
+                <button type="button" class="btn" data-detail-language="en" aria-pressed="false">English</button>
+                <button type="button" class="btn" data-detail-language="bilingual" aria-pressed="false">中英对照</button>
+              </div>
+              <p id="detailLanguageNote" class="muted detail-language-note"></p>
               <div class="detail-topbar">
                 <div id="wikiTopTitle" class="title" style="font-size: 18px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere;"></div>
                 <div class="detail-actions" style="display: flex; align-items: center; gap: 8px;">
                   <button id="btnToc" class="btn icon" title="目录" aria-label="目录" style="display: none">
                     <i class="fa-solid fa-list-ul"></i>
-                  </button>
-                  <button id="btnEditWiki" class="btn icon edit-wiki" title="编辑百科" aria-label="编辑百科">
-                    <i class="fa-solid fa-pen-to-square"></i>
                   </button>
                   <button id="btnSaveWikiInlineTop" class="btn icon" title="保存百科" aria-label="保存百科"
                     style="display: none; background: var(--accent); color: #fff; border-color: var(--accent);">
@@ -3847,6 +3853,11 @@
                   <div class="detail-attr-title">知识信息</div>
                   <div id="wikiView" style="font-size: 14px; line-height: 1.6">
                     加载详情中…
+                  </div>
+                  <div id="knowledgeBodySaveTools" class="knowledge-body-save-tools" hidden>
+                    <span id="knowledgeBodySaveStatus" role="status" aria-live="polite"></span>
+                    <button id="btnKnowledgeBodyRetry" type="button" class="btn" hidden>保存 / 重试</button>
+                    <button id="btnKnowledgeBodyRestore" type="button" class="btn" hidden>恢复本地草稿</button>
                   </div>
                 </section>
                 <!-- Inline wiki edit area (copied/adapted from kb_detail.html) -->
@@ -4912,8 +4923,13 @@
           </div>
         </aside>
         <div class="home-discovery-main">
+        <header id="homeTopHeader" class="home-top-header" hidden>
+          <div class="home-top-masthead">
+            <form id="appHomeSearchForm" class="app-search-query app-home-search-form"><input id="appHomeSearchQuery" type="search" class="kb-input" placeholder="搜索知识…" aria-label="首页知识检索" maxlength="200"><button class="btn" type="submit" aria-label="搜索知识"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>
+          </div>
+        </header>
+        <nav id="homeTopCategories" class="home-top-categories" aria-label="首页分类导航" hidden></nav>
         <div class="app-page-heading app-home-heading"><div><h1 id="appHomeName">应用首页</h1><p id="appHomeCount" class="muted"></p></div><div class="app-page-actions"><button id="appHomeMaintenance" type="button" class="btn icon" title="应用维护" aria-label="应用维护" hidden><i class="fa-solid fa-user-gear" aria-hidden="true"></i><span>应用维护</span></button><button id="appHomeSearch" type="button" class="btn icon" title="搜索知识" aria-label="搜索知识"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>搜索知识</span></button><button id="appHomeBrowse" type="button" class="btn icon" title="浏览知识" aria-label="浏览知识"><i class="fa-solid fa-table-cells" aria-hidden="true"></i><span>浏览知识</span></button></div></div>
-        <form id="appHomeSearchForm" class="app-search-query app-home-search-form"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="appHomeSearchQuery" type="search" class="kb-input" placeholder="搜索当前应用的知识，支持模糊匹配" aria-label="首页知识检索" maxlength="200"><button class="btn primary" type="submit">搜索知识</button></form>
         <div id="appHomeContent" class="app-home-dashboard"></div>
         </div>
       </section>
@@ -17812,7 +17828,31 @@
   <script src="/assets/scripts/wiki-clipboard.js?v=20261105-html-paste"></script>
   <script src="/assets/scripts/knowledge-views.js?v=20261112-1"></script>
   <script src="/assets/scripts/account-history.js?v=20261112-view-counts"></script>
-  <script src="/assets/scripts/detail-panel.js?v=20261126-local-all"></script>
+  <script src="/assets/scripts/detail-language.js?v=20261129-single-text"></script>
+  <dialog id="detailKnowledgeEditDialog" class="detail-knowledge-edit-dialog" aria-labelledby="detailKnowledgeEditTitle">
+    <form id="detailKnowledgeEditForm">
+      <h2 id="detailKnowledgeEditTitle">编辑知识</h2>
+      <div class="detail-knowledge-edit-columns">
+        <fieldset><legend>中文</legend>
+          <label>名称<input name="name_zh" class="kb-input" maxlength="1000" /></label>
+          <label>描述<textarea name="description_zh" class="kb-input" rows="4" maxlength="10000"></textarea></label>
+          <label>别名（每行一个）<textarea name="aliases_zh" class="kb-input" rows="3"></textarea></label>
+        </fieldset>
+        <fieldset id="detailEditEnglish"><legend>English</legend>
+          <label>Name<input name="name_en" class="kb-input" maxlength="1000" /></label>
+          <label>Description<textarea name="description_en" class="kb-input" rows="4" maxlength="10000"></textarea></label>
+          <label>Aliases (one per line)<textarea name="aliases_en" class="kb-input" rows="3"></textarea></label>
+        </fieldset>
+      </div>
+      <label>标签（每行一个）<textarea name="tags" class="kb-input" rows="2"></textarea></label>
+      <label>外部链接<input name="link" class="kb-input" type="url" placeholder="https://…" /></label>
+      <p id="detailKnowledgeEditStatus" class="muted" role="status" aria-live="polite"></p>
+      <div class="detail-knowledge-edit-actions"><button id="btnDetailEditCancel" class="btn" type="button">取消</button><button class="btn primary" type="submit">保存修改</button></div>
+    </form>
+  </dialog>
+  <script src="/assets/scripts/detail-editor.js?v=20261129-manual"></script>
+  <script src="/assets/scripts/knowledge-inline-editor.js?v=20261129"></script>
+  <script src="/assets/scripts/detail-panel.js?v=20261129-inline-body"></script>
   <script src="/assets/scripts/graph-classification.js?v=20261012"></script>
   <script src="/assets/scripts/graph-details.js?v=20261012-classification"></script>
   <script src="/assets/scripts/knowledge-interactions.js?v=20260904-1"></script>
@@ -17827,7 +17867,8 @@
   <script src="/assets/scripts/home-waterfall.js?v=20261111-compact-columns"></script>
   <script src="/assets/scripts/home-sidebar.js?v=20261112-logo-click-double"></script>
   <script src="/assets/scripts/news-timeline-layout.js?v=20261112-packed-cards"></script>
-  <script src="/assets/scripts/application-pages.js?v=20261124-news-updated"></script>
+  <script src="/assets/scripts/home-top-navigation.js?v=20261129-mega-menu"></script>
+  <script src="/assets/scripts/application-pages.js?v=20261130-card-detail"></script>
   <script src="/assets/scripts/knowledge-learning.js?v=20261111-copy-cleanup"></script>
   <script src="/assets/scripts/knowledge-relation-page.js?v=20261111-close-collapses"></script>
   <script src="/assets/scripts/knowledge-big-bang.js?v=20261112-view-counts"></script>
@@ -18013,6 +18054,7 @@
   <script src="/assets/scripts/ui-shell.js?v=20261028-route-scope"></script>
 <script src="/assets/scripts/topic-charts.js?v=20261120-reference-final"></script>
 <script src="/assets/scripts/topics.js?v=20261124-navigation"></script>
+<script src="/assets/scripts/image-assets.js"></script>
 </body>
 
 </html>

@@ -5,7 +5,7 @@ function setup(api: Function, feed = 'for-you') {
   const block = source.slice(source.indexOf('  async function loadHomePage('), source.indexOf('  function renderHome('));
   const order = source.slice(source.indexOf('  function homeFeedOrder()'), source.indexOf('  function syncHomeNavigation()'));
   const appended: string[] = [];
-  return new Function('api', 'homeFeed', 'window', `let homeRecommendationSeed='test-seed',homeVersion=0, homePage=1, homeTotal=0, homeBusy=false, homeError='', homeRetry={}, homeSelectedCategory='', homeNodes=[],homeVisibleNodes=[],homeFeedExhausted=false;
+  return new Function('api', 'homeFeed', 'window', `let homeQuery='',homeRecommendationSeed='test-seed',homeVersion=0, homePage=1, homeTotal=0, homeBusy=false, homeError='', homeRetry={}, homeSelectedCategory='', homeNodes=[],homeVisibleNodes=[],homeFeedExhausted=false;
     const homePageSize=24; function renderHome() {} const byId=()=>({querySelector:()=>null});
     function updateHomeInfiniteStatus() {} function homeWaterfallCard(node) {return node.id;}
     ${order}
@@ -14,19 +14,19 @@ function setup(api: Function, feed = 'for-you') {
 }
 
 test('popular and news request server sorting on every page', async () => {
-  for (const [feed, order] of [['popular', 'popular'], ['news', 'created_desc']]) {
+  for (const [feed, order] of [['popular', 'popular'], ['news', 'modified_desc']]) {
     const calls: any[] = [];
     const h = setup(async (_: string, params: any) => { calls.push(params); return { total: 50, nodes: [] }; }, feed);
     await h.load(2);
-    expect(calls[0]).toMatchObject({ order, offset: feed === 'popular' ? 0 : 24, limit: feed === 'popular' ? 30 : 24 });
+    expect(calls[0]).toMatchObject({ order, offset: feed === 'popular' ? 0 : 200, limit: feed === 'popular' ? 30 : 200 });
   }
 });
 
 test('popular requests only the first thirty rankings and cannot navigate to a later page',async()=>{
   const calls:any[]=[];
   const h=setup(async(_:string,params:any)=>{calls.push(params);return{total:200,nodes:Array.from({length:40},(_,index)=>({id:String(index)}))};},'popular');
-  await h.load(9,'ignored-category');
-  expect(calls[0]).toMatchObject({order:'popular',offset:0,limit:30,class_id:''});
+  await h.load(9,'selected-category');
+  expect(calls[0]).toMatchObject({order:'popular',offset:0,limit:30,class_id:'selected-category'});
   expect(h.state().homePage).toBe(1);expect(h.state().homeNodes).toHaveLength(30);
 });
 test('home pagination passes category and offset and clamps pages after data removal', async () => {
