@@ -90,7 +90,7 @@
   <link rel="stylesheet" href="/assets/styles/home-waterfall.css?v=20261111-knowledge-notes" />
   <link rel="stylesheet" href="/assets/styles/home-popular.css?v=20261120-borderless" />
   <link rel="stylesheet" href="/assets/styles/home-news.css?v=20261120-two-rows" />
-  <link rel="stylesheet" href="/assets/styles/detail-language.css?v=20261129-mixed-fonts" />
+  <link rel="stylesheet" href="/assets/styles/detail-language.css?v=20261130-visible-mode-icons" />
   <link rel="stylesheet" href="/assets/styles/knowledge-learning.css?v=20261110-full-width" />
   <link rel="stylesheet" href="/assets/styles/learning-journey.css?v=20261111-celebrate" />
   <link rel="stylesheet" href="/assets/generated/ontology-tree.css" />
@@ -3795,6 +3795,11 @@
                 <button id="btnKnowledgeComment" class="knowledge-interaction-btn" type="button"><i class="fa-regular fa-comment"></i><span>评论</span><b id="knowledgeCommentCount">0</b></button>
                 <button id="btnKnowledgeShare" class="knowledge-interaction-btn" type="button"><i class="fa-solid fa-share-nodes"></i><span>转发</span><b id="knowledgeShareCount">0</b></button>
               </div>
+                <div class="knowledge-body-modes knowledge-body-mode-switch" role="group" aria-label="知识正文语言">
+                  <button class="btn knowledge-body-mode-icon" type="button" data-knowledge-body-mode="zh" aria-pressed="true" title="中文" aria-label="中文模式"><span aria-hidden="true">中</span></button>
+                  <button class="btn knowledge-body-mode-icon" type="button" data-knowledge-body-mode="en" aria-pressed="false" title="English" aria-label="英文模式"><span aria-hidden="true" lang="en">A</span></button>
+                  <button class="btn knowledge-body-mode-icon" type="button" data-knowledge-body-mode="bilingual" aria-pressed="false" title="中英对照" aria-label="中英对照模式"><i class="fa-solid fa-language" aria-hidden="true"></i></button>
+                </div>
             </div>
             <div id="wikiTop" class="detail-hero" style="display: none; margin-bottom: 8px">
               <div id="detailTopMediaStage" class="detail-top-media-stage" style="display:none;">
@@ -3850,12 +3855,20 @@
                   </div>
                 </section>
                 <section id="detailKnowledgeSection" class="detail-knowledge-section" role="tabpanel" aria-labelledby="detailKnowledgeTab">
+                  <div class="knowledge-body-heading">
                   <div class="detail-attr-title">知识信息</div>
+                  <div class="knowledge-body-modes" role="group" aria-label="正文编辑操作">
+                    <select id="knowledgeBodyEditLanguage" class="kb-select" aria-label="选择要编辑的正文语言" hidden><option value="en">编辑英文</option><option value="zh">编辑中文</option></select>
+                    <button id="btnKnowledgeBodyEdit" class="btn" type="button" hidden><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 编辑正文</button>
+                  </div>
+                  </div>
+                  <p id="knowledgeBodyParallelHint" class="muted" hidden>英文在上，中文在下，按段落顺序对应。请填写时保持中英文段落顺序一致；编辑时先选择语言，再点击“编辑正文”。</p>
                   <div id="wikiView" style="font-size: 14px; line-height: 1.6">
                     加载详情中…
                   </div>
                   <div id="knowledgeBodySaveTools" class="knowledge-body-save-tools" hidden>
                     <span id="knowledgeBodySaveStatus" role="status" aria-live="polite"></span>
+                    <button id="btnKnowledgeBodyDone" type="button" class="btn" hidden>完成编辑</button>
                     <button id="btnKnowledgeBodyRetry" type="button" class="btn" hidden>保存 / 重试</button>
                     <button id="btnKnowledgeBodyRestore" type="button" class="btn" hidden>恢复本地草稿</button>
                   </div>
@@ -17828,7 +17841,7 @@
   <script src="/assets/scripts/wiki-clipboard.js?v=20261105-html-paste"></script>
   <script src="/assets/scripts/knowledge-views.js?v=20261112-1"></script>
   <script src="/assets/scripts/account-history.js?v=20261112-view-counts"></script>
-  <script src="/assets/scripts/detail-language.js?v=20261129-single-text"></script>
+  <script src="/assets/scripts/detail-language.js?v=20261130-paragraph-reading"></script>
   <dialog id="detailKnowledgeEditDialog" class="detail-knowledge-edit-dialog" aria-labelledby="detailKnowledgeEditTitle">
     <form id="detailKnowledgeEditForm">
       <h2 id="detailKnowledgeEditTitle">编辑知识</h2>
@@ -17851,8 +17864,8 @@
     </form>
   </dialog>
   <script src="/assets/scripts/detail-editor.js?v=20261129-manual"></script>
-  <script src="/assets/scripts/knowledge-inline-editor.js?v=20261129"></script>
-  <script src="/assets/scripts/detail-panel.js?v=20261129-inline-body"></script>
+  <script src="/assets/scripts/knowledge-inline-editor.js?v=20261130-language-save-fix"></script>
+  <script src="/assets/scripts/detail-panel.js?v=20261130-language-save-fix"></script>
   <script src="/assets/scripts/graph-classification.js?v=20261012"></script>
   <script src="/assets/scripts/graph-details.js?v=20261012-classification"></script>
   <script src="/assets/scripts/knowledge-interactions.js?v=20260904-1"></script>

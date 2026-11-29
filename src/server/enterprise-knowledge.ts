@@ -1,4 +1,5 @@
 import { appendVideoCoverPairs } from './video-cover-pairing.ts';
+import { knowledgeTexts, knowledgeTextLanguage } from '../shared/knowledge-text.ts';
 import { knowledgeMedia } from '../shared/knowledge-media.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -297,10 +298,28 @@ export class EnterpriseKnowledgeStore {
     for (const key of ['link', 'pdf']) {
       if (input[key] !== undefined) row[key] = input[key];
     }
-    if (input.wiki_md_by_language !== undefined) throw new KnowledgeStoreError('知识正文仅支持单一文本，请使用 wiki_md');
-    if (input.wiki_md !== undefined) {
-      if (typeof input.wiki_md !== 'string') throw new KnowledgeStoreError('正文必须为文本');
-      row.wiki_md = input.wiki_md;
+    if (input.wiki_md !== undefined || input.wiki_md_by_language !== undefined) {
+      const texts = knowledgeTexts(previous || {});
+      if (input.wiki_base !== undefined) {
+        const expected = input.wiki_base;
+        const lang = knowledgeTextLanguage(expected?.lang);
+        if (typeof expected?.md !== 'string') throw new KnowledgeStoreError('正文版本格式无效');
+        if ((texts[lang] || '') !== expected.md) throw new KnowledgeStoreError('此语言正文已被其他窗口修改，请重新加载后再保存；当前草稿已保留', 409);
+      }
+      if (input.wiki_md !== undefined) {
+        if (typeof input.wiki_md !== 'string') throw new KnowledgeStoreError('正文必须为文本');
+        texts.zh = input.wiki_md;
+      }
+      if (input.wiki_md_by_language !== undefined) {
+        const patch = input.wiki_md_by_language;
+        if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new KnowledgeStoreError('多语言正文格式无效');
+        for (const [lang, text] of Object.entries(patch)) {
+          if (typeof text !== 'string') throw new KnowledgeStoreError('正文必须为文本');
+          texts[knowledgeTextLanguage(lang)] = text;
+        }
+      }
+      row.wiki_md_by_language = texts;
+      row.wiki_md = texts.zh || '';
     }
     const language = typeof input.language === 'string' && input.language.trim() ? input.language.trim() : 'zh';
     for (const [legacy, canonical, normalize] of [

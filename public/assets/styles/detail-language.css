@@ -57,6 +57,32 @@
 .detail-knowledge-edit-actions { display:flex; justify-content:flex-end; gap:8px; }
 #wikiView[contenteditable="true"] { min-height:120px; outline:none; border:0; background:transparent; cursor:text; overflow-wrap:anywhere; }
 #wikiView[contenteditable="true"]:empty::before { content:attr(data-placeholder); color:var(--muted); pointer-events:none; }
+#wikiView img { width:100% !important; max-width:100%; height:auto !important; box-sizing:border-box; }
+#wikiView figure { width:100%; max-width:100%; box-sizing:border-box; }
+#detailPanel #wikiTopMedia .detail-carousel-container { width:100%; height:auto !important; max-height:none !important; }
 .knowledge-body-save-tools { display:flex; align-items:center; gap:8px; min-height:24px; margin-top:8px; font-size:12px; color:var(--muted); }
 .knowledge-body-save-tools[hidden], .knowledge-body-save-tools [hidden] { display:none !important; }
+.knowledge-body-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:16px; }
+.knowledge-body-heading > .detail-attr-title { flex-shrink:0; margin:0; }
+.knowledge-body-modes { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin-left:auto; }
+.knowledge-body-modes .knowledge-body-mode-icon { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; min-width:32px; padding:0; border-radius:7px; font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif; font-size:14px; font-weight:600; }
+.knowledge-body-mode-icon [lang="en"] { font-family:Georgia,serif; font-size:18px; }
+.knowledge-body-mode-icon:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.detail-navigation .knowledge-body-mode-switch { flex:0 0 auto; flex-wrap:nowrap; margin-left:6px; padding-left:8px; border-left:1px solid var(--border); gap:4px; }
+.detail-navigation .knowledge-body-mode-switch .knowledge-body-mode-icon { width:30px; height:30px; min-width:30px; }
+#detailPanel .detail-navigation > .knowledge-body-mode-switch { display:flex; grid-column:3; grid-row:1; justify-self:end; }
+#detailPanel .detail-navigation > .knowledge-interaction-bar { grid-column:1 / -1; grid-row:2; }
+@media(max-width:720px) {
+  #detailPanel .detail-navigation > .knowledge-body-mode-switch { grid-column:2; grid-row:1; }
+  #detailPanel .detail-navigation > .knowledge-interaction-bar { grid-column:1 / -1; grid-row:3; }
+}
+.knowledge-body-modes [aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+#knowledgeBodyParallelHint { font-size:12px; margin:0 0 16px; }
+#knowledgeBodyParallelHint[hidden] { display:none; }
+.knowledge-body-paragraph-pair { margin:0 0 24px; padding-bottom:20px; border-bottom:1px solid var(--border); }
+.knowledge-body-paragraph-pair:last-child { border-bottom:0; }
+.knowledge-body-paragraph-zh { margin-top:10px; }
+.knowledge-body-language-label { display:block; margin-bottom:5px; font-family:system-ui,sans-serif; font-size:10px; font-weight:500; letter-spacing:.06em; color:var(--muted); }
+#wikiView .knowledge-body-paragraph-pair p { margin-bottom:0; }
+#wikiView[contenteditable="false"] { cursor:default; }
 @media(max-width:600px) { .detail-knowledge-edit-columns { flex-direction:column; } .detail-knowledge-edit-dialog { padding:16px; } }

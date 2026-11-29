@@ -61,8 +61,8 @@
       button.setAttribute('aria-pressed', String(button.dataset.detailLanguage === mode));
     });
     const note = document.getElementById('detailLanguageNote');
-    if (note) note.textContent = mode === 'en' ? 'Names, descriptions and aliases use stored language values. Article content is shared.'
-      : '名称、描述和别名按语言显示；知识正文使用同一份内容。';
+    if (note) note.textContent = mode === 'en' ? 'Names, descriptions and aliases use stored language values. Use the article controls to choose its reading language.'
+      : '名称、描述和别名按语言显示；正文可独立选择中文、英文或段落对照。';
   }
   window.kbDetailLanguage = { localized, getMode() { return mode; }, setMode(value) { if (!modes.includes(value)) return; mode = value; try { localStorage.setItem('kb:detail-language', mode); } catch {} render(); }, show(doc) { current = doc; render(); } };
   document.addEventListener('click', event => {

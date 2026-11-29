@@ -524,6 +524,7 @@
       slide.className = "detail-carousel-slide";
       const img = document.createElement("img");
       img.src = entry.url;
+      img.addEventListener('load', () => { if (index === currentIndex) updateTransform(); });
       img.alt = entry.label || `Image ${index + 1}`;
       img.onclick = () => window.openKnowledgeImageViewer?.(entries.map(item=>({url:item.url,label:options.imageMetadata?.find(meta=>meta.url===item.url)?.title||item.label,description:options.imageMetadata?.find(meta=>meta.url===item.url)?.description||''})),index);
       const metadata=options.imageMetadata?.find(item=>item.url===entry.url)||{};
@@ -611,6 +612,8 @@
     const slideCount = entries.length;
 
     function updateTransform() {
+      const image = slides.children[currentIndex]?.querySelector('img');
+      if (image?.naturalWidth > 0 && image?.naturalHeight > 0) carousel.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
       const offset = currentIndex * carousel.clientWidth;
       slides.style.transform = `translate3d(-${offset}px, 0, 0)`;
     }
@@ -3326,6 +3329,8 @@
   let wikiTextLoadSeq = 0;
   let wikiTextLoading = false;
   async function loadWikiInline(entityId) {
+    if (window.kbKnowledgeInlineEditor?.shouldPreserve(entityId)) return;
+    const editorRevision = window.kbKnowledgeInlineEditor?.revision();
     const sequence = ++wikiTextLoadSeq;
     wikiTextLoading = true;
     const database = window.getCurrentDbParam();
@@ -3346,6 +3351,7 @@
       if (!resp.ok) throw new Error("wiki not found");
       const data = await resp.json();
       if (!isCurrent()) return;
+      if (window.kbKnowledgeInlineEditor?.shouldPreserve(entityId) || editorRevision !== window.kbKnowledgeInlineEditor?.revision()) return;
       const page = data.page || {};
       const view = document.getElementById("wikiView");
       try {
@@ -3484,7 +3490,7 @@
         document.getElementById("wikiStateInline").value =
           page.state || "published";
       } catch {}
-      window.kbKnowledgeInlineEditor?.mount(entityId, page.md || '');
+      window.kbKnowledgeInlineEditor?.mount(entityId, page.md || '', page);
       // load revisions and backlinks (use normalized id for keys)
       await loadRevisionsInline(entityId);
       await loadBacklinksInline(entityId);

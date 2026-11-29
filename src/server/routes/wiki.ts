@@ -1,7 +1,7 @@
 import { db } from "../db.ts";
 import { getKnowledgeUser, isAdmin } from "../auth-context.ts";
 import { marked } from "marked";
-import { knowledgeText } from '../../shared/knowledge-text.ts';
+import { knowledgeText, knowledgeTexts, knowledgeTextLanguage } from '../../shared/knowledge-text.ts';
 
 marked.setOptions({
   gfm: true,
@@ -71,6 +71,8 @@ export async function handleWikiRoutes(req: Request, url: URL, method: string) {
       const body = (await req.json()) as any;
       const entityId = body.entityId || body.entity_id;
       const content = body.md ?? body.content ?? '';
+      const lang = knowledgeTextLanguage(body.lang);
+      if (body.baseMd !== undefined && typeof body.baseMd !== 'string') throw new TypeError('正文版本格式无效');
       if (typeof content !== 'string') throw new TypeError('正文必须为文本');
 
       if (!entityId) {
@@ -81,13 +83,18 @@ export async function handleWikiRoutes(req: Request, url: URL, method: string) {
       const saved = db.transaction(() => {
         const node = db.query('SELECT wiki_md, data FROM nodes WHERE id = ?').get(dbId) as any;
         if (!node) return false;
-        db.run('UPDATE nodes SET wiki_md = ?, updated_by_user_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [content, getKnowledgeUser(req).id, dbId]);
+        if (body.baseMd !== undefined && knowledgeText(node, lang) !== body.baseMd) throw Object.assign(new Error('此语言正文已被其他窗口修改，请重新加载后再保存；当前草稿已保留'), { status: 409 });
+        let data: Record<string, any> = {};
+        try { const parsed = JSON.parse(node.data || '{}'); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed; } catch {}
+        const texts = { ...knowledgeTexts(node), [lang]: content };
+        db.run('UPDATE nodes SET wiki_md = ?, data = ?, updated_by_user_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [texts.zh || '', JSON.stringify({ ...data, wiki_md_by_language: texts }), getKnowledgeUser(req).id, dbId]);
         return true;
       })();
       if (!saved) return Response.json({ error: '知识不存在' }, { status: 404 });
 
       return Response.json({ ok: true });
     } catch (e) {
+      if (e instanceof Error && 'status' in e && e.status === 409) return Response.json({ error: e.message }, { status: 409 });
       if (e instanceof TypeError) return Response.json({ error: e.message }, { status: 400 });
       console.error(e);
       return new Response("Error saving wiki", { status: 500 });
@@ -107,12 +114,18 @@ export async function handleWikiRoutes(req: Request, url: URL, method: string) {
       .get(dbId) as any;
 
     if (!node) return Response.json({ error: '知识不存在' }, { status: 404 });
-    const md = knowledgeText(node);
+    let lang: 'zh' | 'en';
+    try { lang = knowledgeTextLanguage(url.searchParams.get('lang')); } catch { return Response.json({ error: '正文语言无效' }, { status: 400 }); }
+    const texts = knowledgeTexts(node);
+    const md = knowledgeText(node, lang);
     const normalizedMd = normalizeMarkdownTables(md);
     const html = md ? await marked.parse(normalizedMd) : "";
 
     return Response.json({
       page: {
+        lang,
+        texts,
+        html_by_language: { zh: await marked.parse(normalizeMarkdownTables(texts.zh || '')), en: await marked.parse(normalizeMarkdownTables(texts.en || '')) },
         md,
         html,
       },

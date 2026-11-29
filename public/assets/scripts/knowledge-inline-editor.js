@@ -1,9 +1,13 @@
 (function () {
   let current = null;
   let node = null;
+  let session = null;
+  let revision = 0;
+  let preferredMode = "zh";
+  try { const saved = localStorage.getItem("kb:knowledge-body-mode"); if (["zh", "en", "bilingual"].includes(saved)) preferredMode = saved; } catch {}
   const writes = new Map();
   const get = id => document.getElementById(id);
-  const key = item => `kb:knowledge-body-draft:${encodeURIComponent(item.db)}:${encodeURIComponent(item.id)}`;
+  const key = item => `kb:knowledge-body-draft:${encodeURIComponent(item.db)}:${encodeURIComponent(item.id)}:${item.lang}`;
   function clean(html) {
     if (window.DOMPurify) return window.DOMPurify.sanitize(html);
     const template = document.createElement('template'); template.innerHTML = html;
@@ -37,16 +41,20 @@
       try {
         if (previous) await previous;
         const url = new URL('/api/wiki/page/save', location.origin); url.searchParams.set('db', item.db);
-        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ entityId: item.id, md: html }) });
-        if (!response.ok) throw new Error();
+        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ entityId: item.id, lang: item.lang, md: html, baseMd: item.base }) });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || '保存失败，草稿已保留在本机');
+        }
+        if (current === item) revision++;
         item.base = html;
         item.dirty = item.html !== html;
         if (item.dirty) remember(item); else forget(item);
         show(item, item.dirty ? '未保存' : '已保存');
         item.failed = false;
-      } catch {
+      } catch (error) {
         item.failed = true; remember(item);
-        show(item, '保存失败，草稿已保留在本机', true);
+        show(item, error.message || '保存失败，草稿已保留在本机', true);
       } finally {
         if (writes.get(key(item)) === item.pending) writes.delete(key(item));
         item.pending = null;
@@ -58,7 +66,7 @@
   }
   function changed() {
     const item = current;
-    if (!item) return;
+    if (!item || !session?.editing) return;
     const view = get('wikiView');
     item.html = view.textContent.trim() || view.querySelector('img,video,audio,table,hr') ? clean(view.innerHTML) : '';
     item.dirty = true; remember(item);
@@ -67,39 +75,119 @@
     if (!item.composing) item.timer = setTimeout(() => void save(item), 1000);
   }
   function reset() {
+    revision++;
     const previous = current;
     if (previous) { clearTimeout(previous.timer); void save(previous); }
-    current = null; node = null;
+    current = null; node = null; session = null;
     const view = get('wikiView');
     if (view) { view.contentEditable = 'false'; view.removeAttribute('role'); view.removeAttribute('aria-multiline'); view.removeAttribute('data-placeholder'); }
     const tools = get('knowledgeBodySaveTools'); if (tools) tools.hidden = true;
+    get('btnKnowledgeBodyEdit').hidden = true;
+    get('knowledgeBodyEditLanguage').hidden = true;
   }
-  function mount(id, md) {
-    if (!node?.can_edit || String(node.id || node._id).replace(/^entity\//, '') !== String(id).replace(/^entity\//, '')) return;
-    const view = get('wikiView');
-    const db = window.getCurrentDbParam() || 'default';
-    // Avoid replacing a live draft when another detail refresh finishes.
-    if (current?.id === id && current.db === db && (current.dirty || current.pending)) { view.innerHTML = current.html; return; }
-    current = { id, db, base: md, html: view.innerHTML, dirty: false, pending: null, timer: null, failed: false };
-    view.contentEditable = 'true'; view.setAttribute('role', 'textbox'); view.setAttribute('aria-multiline', 'true'); view.setAttribute('aria-label', '知识信息正文'); view.dataset.placeholder = '在这里直接填写知识信息…';
-    if (!md.trim()) view.replaceChildren();
-    get('knowledgeBodySaveTools').hidden = false;
+  function pairParagraphs(english, chinese) {
+    return Array.from({ length: Math.max(english.length, chinese.length) }, (_, index) => ({ en: english[index] || null, zh: chinese[index] || null }));
+  }
+  function paragraphs(html) {
+    const template = document.createElement('template'); template.innerHTML = clean(html);
+    return Array.from(template.content.childNodes).filter(node => node.nodeType === 1 || node.textContent.trim());
+  }
+  function renderMode(mode) {
+    if (!session) return;
+    session.mode = mode; session.editing = false;
+    current = session.docs[mode === 'en' ? 'en' : 'zh'];
+    const view = get('wikiView'); view.contentEditable = 'false'; view.removeAttribute('role'); view.removeAttribute('aria-multiline');
+    view.setAttribute('aria-label', '知识信息正文');
+    view.removeAttribute('tabindex');
+    if (mode === 'bilingual') {
+      view.replaceChildren();
+      const pairs = pairParagraphs(paragraphs(session.docs.en.html), paragraphs(session.docs.zh.html));
+      for (const pair of pairs) {
+        const row = document.createElement('section'); row.className = 'knowledge-body-paragraph-pair';
+        for (const lang of ['en', 'zh']) {
+          const text = document.createElement('div'); text.lang = lang; text.dataset.bodyLanguage = lang; text.className = 'knowledge-body-paragraph-' + lang;
+          const label = document.createElement('small'); label.className = 'knowledge-body-language-label'; label.textContent = lang === 'en' ? 'English' : '中文'; text.appendChild(label);
+          if (pair[lang]) text.appendChild(pair[lang].cloneNode(true));
+          else { const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = lang === 'en' ? 'No corresponding English paragraph.' : '暂无对应中文段落'; text.appendChild(empty); }
+          row.appendChild(text);
+        }
+        view.appendChild(row);
+      }
+      if (!pairs.length) view.textContent = '暂无中英文正文。';
+    } else if (current.html) view.innerHTML = clean(current.html);
+    else view.textContent = mode === 'en' ? 'No English content yet.' : '暂无中文正文。';
+    get('btnKnowledgeBodyEdit').hidden = !session.canEdit;
+    get('knowledgeBodyEditLanguage').hidden = !session.canEdit || mode !== 'bilingual';
+    get('knowledgeBodySaveTools').hidden = !session.canEdit;
+    get('btnKnowledgeBodyDone').hidden = true;
     get('btnKnowledgeBodyRestore').hidden = true;
     show(current, '');
+    document.querySelectorAll('[data-knowledge-body-mode]').forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.knowledgeBodyMode === mode)); });
+    get('knowledgeBodyParallelHint').hidden = mode !== 'bilingual';
+  }
+  function activate(language) {
+    if (!session?.canEdit || session.editing) return;
+    if (session.mode === 'bilingual') { session.returnMode = 'bilingual'; renderMode(language || 'en'); }
+    session.editing = true;
+    revision++;
+    get('btnKnowledgeBodyEdit').hidden = true;
+    get('knowledgeBodyEditLanguage').hidden = true;
+    const view = get('wikiView'); view.innerHTML = clean(current.html);
+    view.contentEditable = 'true'; view.setAttribute('role', 'textbox'); view.setAttribute('aria-multiline', 'true'); view.dataset.placeholder = '在这里填写正文…';
+    get('btnKnowledgeBodyDone').hidden = false;
+    show(current, '编辑中，修改后自动保存');
     try {
-      const draft = JSON.parse(localStorage.getItem(key(current)) || 'null');
-      if (draft && typeof draft.html === 'string' && draft.html !== md) {
+      const raw = localStorage.getItem(key(current));
+      const draft = JSON.parse(raw || 'null');
+      if (draft && typeof draft.html === 'string' && draft.html !== current.base) {
         current.draft = draft;
-        if (draft.base === md) {
-          view.innerHTML = clean(draft.html); current.html = view.innerHTML; current.dirty = true;
-          show(current, '已恢复未保存的草稿，请检查后保存', true);
-        } else { get('btnKnowledgeBodyRestore').hidden = false; show(current, '有一份本地草稿，可恢复查看'); }
+        get('btnKnowledgeBodyRestore').hidden = false;
+        show(current, '有一份本地草稿，点击“恢复本地草稿”后才会替换编辑内容');
       }
     } catch {}
+    view.focus();
+  }
+  async function changeMode(mode) {
+    if (!session || !['zh', 'en', 'bilingual'].includes(mode)) return;
+    const active = session;
+    await save();
+    if (session !== active) return;
+    if (current?.dirty) { show(current, '请等待保存成功后再切换', true); return; }
+    session.returnMode = null;
+    preferredMode = mode; try { localStorage.setItem('kb:knowledge-body-mode', mode); } catch {}
+    revision++;
+    renderMode(mode);
+  }
+  function mount(id, md, page = {}) {
+    if (!node || String(node.id || node._id).replace(/^entity\//, '') !== String(id).replace(/^entity\//, '')) return;
+    const db = window.getCurrentDbParam() || 'default';
+    if (shouldPreserve(id)) {
+      get('wikiView').innerHTML = clean(current.html);
+      get('wikiView').contentEditable = session.editing ? 'true' : 'false';
+      return;
+    }
+    const texts = page.texts || { zh: md, en: '' };
+    const html = page.html_by_language || { zh: md ? get('wikiView').innerHTML : '', en: '' };
+    const docs = Object.fromEntries(['zh', 'en'].map(lang => [lang, { id, db, lang, base: texts[lang] || '', html: html[lang] || '', dirty: false, pending: null, timer: null, failed: false }]));
+    session = { id, db, canEdit: Boolean(node.can_edit), docs, editing: false, mode: preferredMode };
+    renderMode(preferredMode);
+  }
+  function shouldPreserve(id) {
+    return Boolean(session && session.db === (window.getCurrentDbParam() || 'default')
+      && String(session.id).replace(/^entity\//, '') === String(id).replace(/^entity\//, '')
+      && (session.editing || current?.dirty || current?.pending));
   }
   function bind() {
     const view = get('wikiView');
+    get('btnKnowledgeBodyEdit')?.addEventListener('click', () => activate(get('knowledgeBodyEditLanguage').value));
     view?.addEventListener('input', changed);
+    document.querySelectorAll('[data-knowledge-body-mode]').forEach(button => button.addEventListener('click', () => void changeMode(button.dataset.knowledgeBodyMode)));
+    get('btnKnowledgeBodyDone')?.addEventListener('click', async () => {
+      const active = session; await save();
+      if (session !== active || !session) return;
+      if (current?.dirty) { show(current, '正文尚未保存，请重试', true); return; }
+      const mode = session.returnMode || session.mode; session.returnMode = null; renderMode(mode);
+    });
     view?.addEventListener('compositionstart', () => { if (current) { current.composing = true; clearTimeout(current.timer); } });
     view?.addEventListener('compositionend', () => { if (current) { current.composing = false; changed(); } });
     view?.addEventListener('blur', () => void save());
@@ -107,7 +195,7 @@
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && current) { event.preventDefault(); void save(); }
     });
     view?.addEventListener('paste', async event => {
-      if (!current) return;
+      if (!current || !session?.editing) return;
       const files = Array.from(event.clipboardData?.files || []).filter(file => file.type.startsWith('image/'));
       if (files.length) {
         event.preventDefault(); const item = current;
@@ -141,6 +229,6 @@
       if (current?.dirty || writes.size) { if (current?.dirty) remember(current); event.preventDefault(); event.returnValue = ''; }
     });
   }
-  window.kbKnowledgeInlineEditor = { reset, prepare(value) { node = value; }, mount, save };
+  window.kbKnowledgeInlineEditor = { reset, prepare(value) { node = value; }, mount, save, activate, changeMode, pairParagraphs, shouldPreserve, revision: () => revision };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

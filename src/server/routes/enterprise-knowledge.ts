@@ -1,5 +1,5 @@
 import { handleImageAssets } from './image-assets.ts';
-import { knowledgeText } from '../../shared/knowledge-text.ts';
+import { knowledgeText, knowledgeTexts, knowledgeTextLanguage } from '../../shared/knowledge-text.ts';
 import { fetchWikipediaMarkdown } from '../wikipedia-import.ts';
 import { wikidataImportStream } from '../wikidata-import-stream.ts';
 import { fetchWikidataEntity, directWikidataTargets } from '../wikidata-import.ts';
@@ -930,13 +930,18 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
         }
         if (path === '/api/wiki/page' && method === 'GET') {
           const node = await store.require(database, id, user);
-          const md = knowledgeText(node);
-          return Response.json({ page: { md, html: md ? await marked.parse(md) : '' } });
+          const lang = knowledgeTextLanguage(url.searchParams.get('lang'));
+          const texts = knowledgeTexts(node);
+          const htmlByLanguage = { zh: await marked.parse(texts.zh || ''), en: await marked.parse(texts.en || '') };
+          const md = knowledgeText(node, lang);
+          return Response.json({ page: { lang, md, html: htmlByLanguage[lang], texts, html_by_language: htmlByLanguage } });
         }
         if (path === '/api/wiki/page/save' && method === 'POST') {
+          const lang = knowledgeTextLanguage(body.lang);
           const md = body.md ?? body.content ?? '';
           if (typeof md !== 'string') throw new KnowledgeStoreError('正文必须为文本');
-          await store.update(database, id, { wiki_md: md }, loggedIn());
+          if (body.baseMd !== undefined && typeof body.baseMd !== 'string') throw new KnowledgeStoreError('正文版本格式无效');
+          await store.update(database, id, { wiki_md_by_language: { [lang]: md }, ...(body.baseMd !== undefined ? { wiki_base: { lang, md: body.baseMd } } : {}) }, loggedIn());
           return Response.json({ ok: true, sync: await synchronizeWrite() });
         }
         // Never fall through to a legacy SQLite knowledge endpoint in Enterprise.
