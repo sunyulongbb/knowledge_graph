@@ -60,6 +60,10 @@ export async function serveStaticRoute(req: Request, pathname: string) {
     return rangedFileResponse(req, file, headers);
   };
 
+  if (pathname === "/target-profile") {
+    return new Response(Bun.file("public/target-profile.html"), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+
   if (pathname === "/product" || pathname === "/product.html") {
     return new Response(Bun.file("public/product.html"), { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }

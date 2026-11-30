@@ -463,6 +463,20 @@
       return;
     }
 
+    // The top carousel only displays images stored in local uploads.
+    for (let index = entries.length - 1; index >= 0; index--) {
+      let isLocal = false;
+      try {
+        const url = new URL(entries[index].url, window.location.origin);
+        isLocal = url.origin === window.location.origin && url.pathname.startsWith('/static/uploads/');
+      } catch {}
+      if (!isLocal) entries.splice(index, 1);
+    }
+    if (!entries.length) {
+      topMedia.style.display = "none";
+      syncDetailTopMediaStage();
+      return false;
+    }
     // Uploads append to stored media; show the newest additions first.
     entries.reverse();
     const thumbnails = document.createElement("div");
@@ -1709,6 +1723,14 @@
     try {
       dp.dataset.entityId = fullId;
       window.kbActiveDetailNodeId = fullId;
+      const profileButton = document.getElementById('btnTargetProfile');
+      if (profileButton) profileButton.onclick = () => {
+        const destination = new URL('/target-profile', location.origin);
+        destination.searchParams.set('id', fullId);
+        const db = window.getCurrentDbParam?.();
+        if (db) destination.searchParams.set('db', db);
+        window.open(destination.href, '_blank', 'noopener,noreferrer');
+      };
       window.kbActiveDetailRouteId = routeId || fullId;
       window.kbPinnedKnowledgeDetailRouteId = routeId || fullId;
       if (!preserveSidebarState) {
