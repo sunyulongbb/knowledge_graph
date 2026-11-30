@@ -1,6 +1,7 @@
 import { createTopicsHandler } from './topics.ts';
 import { withSearchIndexRecovery } from './search-index-recovery.ts';
 import { createKnowledgeRecommendations } from './knowledge-recommendations.ts';
+import { categoryScope } from './category-scope.ts';
 import { createKnowledgeViews } from './knowledge-views.ts';
 import { apiErrorResponse } from './api-error.ts';
 import { EnterpriseKnowledgeSearch } from './enterprise-search.ts';
@@ -116,12 +117,14 @@ const recommendations = createKnowledgeRecommendations({
     if (!project) return Response.json({error:'应用不存在'},{status:404});
     const database=project.name;
     const definitions = await enterpriseStore.query(database, "RETURN DOCUMENT('knowledge_schema/definitions')");
-    const definedClasses = (definitions[0]?.classes || []).map((row: any) => String(row.id));
+    const categories = definitions[0]?.classes || [];
+    const definedClasses = categories.map((row: any) => String(row.id));
+    const selectedClasses = categoryScope(categories, url.searchParams.get('class_id'));
     if (!definedClasses.length) return Response.json({nodes:[],total:0});
     const user=contextUser === undefined ? getKnowledgeUser(req) : contextUser;
     const search=new EnterpriseKnowledgeSearch(enterpriseStore,enterpriseSync.elasticsearch);
     const result=await withSearchIndexRecovery(() => search.search(database,user,{esOnly:true,definedClasses,hasMedia:url.searchParams.get('has_media')==='1',limit:Number(url.searchParams.get('limit')||200),offset:Number(url.searchParams.get('offset')||0),
-      order:url.searchParams.get('order'),classIds:url.searchParams.get('class_id')?[url.searchParams.get('class_id')!]:null,
+      order:url.searchParams.get('order'),classIds:selectedClasses,
       ids:url.searchParams.has('ids')?JSON.parse(url.searchParams.get('ids')!):undefined}), () => enterpriseSync.flush(database));
     return Response.json({...result,nodes:result.nodes.map(node=>arangoNodeResponse(node,user))});
   },

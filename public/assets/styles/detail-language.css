@@ -116,3 +116,9 @@
 .detail-class-language-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:260px;white-space:normal}
 .detail-class-language-editor input{min-width:0;width:100%;box-sizing:border-box;padding:5px 7px;background:var(--surface-0);color:var(--fg);border:1px solid var(--border-strong);border-radius:4px}
 .detail-class-language-editor button{cursor:pointer;padding:4px 8px}.detail-class-language-editor [role=status]{grid-column:1/-1;color:var(--muted)}
+
+.detail-video-upload-progress{display:inline-block;width:120px;max-width:25vw;height:7px;vertical-align:middle;margin-right:8px;accent-color:var(--accent)}
+#detailUploadVideoStatus{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.detail-video-add-status .detail-video-upload-progress{width:160px}
+
+.knowledge-body-paragraph-pair>.knowledge-body-paragraph-zh:first-child{margin-top:0}

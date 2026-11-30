@@ -115,3 +115,18 @@ test('Chinese and English save requests carry separate content versions', async 
     ['zh', '原文', '<p>中文新版</p>'], ['en', '', '<p>New English</p>'],
   ]);
 });
+
+test('parallel alignment keeps a missing heading from shifting subsequent paragraphs', () => {
+  const {api}=setup();
+  const heading={tagName:'H2'}, en={tagName:'P'}, zh={tagName:'P'};
+  expect(api.pairParagraphs([heading,en],[zh])).toEqual([{en:heading,zh:null},{en,zh}]);
+  expect(api.pairParagraphs([en],[heading,zh])).toEqual([{en:null,zh:heading},{en,zh}]);
+});
+
+test('body edge cleanup removes blank HTML blocks but preserves internal spacing and media',()=>{
+  const {api}=setup();
+  expect(api.trimBodyEdges(' \n<p><br></p><div>&nbsp;</div><p>正文</p><p><br /></p> ')).toBe('<p>正文</p>');
+  expect(api.trimBodyEdges('<p>开头</p><p><br></p><p>结尾</p>')).toBe('<p>开头</p><p><br></p><p>结尾</p>');
+  expect(api.trimBodyEdges('<p><img src="/image.png"></p><p><br></p>')).toBe('<p><img src="/image.png"></p>');
+  expect(api.trimBodyEdges(' \n正文\n\n')).toBe('正文');
+});

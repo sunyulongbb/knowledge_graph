@@ -126,6 +126,25 @@
   const form = dialog.querySelector("form"),
     fields = form.elements;
   const get = (selector) => dialog.querySelector(selector);
+  let contentLanguage = 'zh';
+  let languageDrafts = {zh:'',en:''};
+  const languageSwitch = document.createElement('div');
+  languageSwitch.className = 'quick-language-switch'; languageSwitch.setAttribute('role','group'); languageSwitch.setAttribute('aria-label','知识内容语言');
+  for (const [language,title] of [['zh','中文'],['en','English']]) {
+    const button = document.createElement('button'); button.type = 'button'; button.textContent = title; button.dataset.language = language;
+    button.setAttribute('aria-pressed',String(language === contentLanguage));
+    button.onclick = () => {
+      if (saving || saved) return;
+      const input = fields.namedItem('content'); languageDrafts[contentLanguage] = input.value;
+      contentLanguage = language; input.value = languageDrafts[language]; input.lang = language;
+      input.placeholder = language === 'en' ? 'Write a knowledge title\n\nAdd a description after a blank line…' : '写下知识标题\n\n空一行，补充描述…';
+      input.required = !Object.values(languageDrafts).some(text => text.trim());
+      languageSwitch.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed',String(item.dataset.language === language)));
+      input.dispatchEvent(new Event('input',{bubbles:true})); input.focus();
+    };
+    languageSwitch.append(button);
+  }
+  editorBody.before(languageSwitch);
   let saving = false,
     saved = false,
     version = 0,
@@ -404,6 +423,10 @@
     closeOntology();
     saved = false;
     form.reset();
+    languageDrafts = {zh:'',en:''}; contentLanguage = 'zh';
+    fields.namedItem('content').lang = 'zh'; fields.namedItem('content').required = true;
+    fields.namedItem('content').placeholder = '写下知识标题\n\n空一行，补充描述…';
+    languageSwitch.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed',String(item.dataset.language === 'zh')));
     attachments.forEach((item) => URL.revokeObjectURL(item.preview));
     attachments = [];
     renderAttachments();
@@ -963,13 +986,15 @@
     event.preventDefault();
     if (saving || saved || !form.reportValidity()) return;
     const value = (key) => String(fields.namedItem(key).value || "").trim();
-    if (!value("content")) {
+    languageDrafts[contentLanguage] = value('content');
+    if (!Object.values(languageDrafts).some(text => text.trim())) {
       fields.namedItem("content").setCustomValidity("请输入知识名称");
       fields.namedItem("content").reportValidity();
       fields.namedItem("content").setCustomValidity("");
       return;
     }
-    const parsed = parseQuickComposer(value("content"), value("tags"));
+    const parsedLanguages = Object.fromEntries(Object.entries(languageDrafts).filter(([,text]) => text.trim()).map(([language,text]) => [language,parseQuickComposer(text,value('tags'))]));
+    const parsed = parsedLanguages.zh || parsedLanguages.en;
     const validationMessage = !parsed.name
       ? "请输入知识标题"
       : parsed.name.length > 300
@@ -985,6 +1010,9 @@
       return;
     }
     const body = {
+      labels: Object.fromEntries(Object.entries(parsedLanguages).map(([language,item]) => [language,item.name])),
+      descriptions: Object.fromEntries(Object.entries(parsedLanguages).map(([language,item]) => [language,item.description])),
+      aliases_by_language: Object.fromEntries(Object.entries(parsedLanguages).map(([language,item]) => [language,item.aliases])),
       name: parsed.name,
       description: parsed.description,
       aliases: parsed.aliases,

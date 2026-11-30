@@ -790,7 +790,6 @@
       '">全部知识</button>';
     const rows = [
       '<div class="home-category-level"><span class="home-category-level-label">分类</span><div>' +
-        all +
         roots.map(chip).join("") +
         "</div></div>",
     ];
@@ -2204,7 +2203,8 @@
       event.preventDefault();
       clearTimeout(homeHoverTimer);
       homeHoverCategory = "";
-      void loadHomePage(1, category.dataset.homeCategory || "");
+      const next = category.dataset.homeCategory || '';
+      void loadHomePage(1, next === homeSelectedCategory ? '' : next);
       return;
     }
   });

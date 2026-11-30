@@ -25,8 +25,8 @@ body.home-explore-active:not(.home-big-bang-active):not(.home-relation-active) #
 #knowledgeExplorePage .explore-heading-actions .explore-type-actions > [data-explore-create] { display: inline-flex; align-items: center; gap: 8px; }
 #knowledgeExplorePage .explore-heading-actions .explore-type-actions > [data-explore-create] { border-color: var(--border-strong, var(--border)); background: transparent; }
 #knowledgeExplorePage .explore-heading-actions .explore-icon-action { box-sizing: border-box; display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; min-height: 34px; margin: 0; padding: 0; border-radius: 50%; color: var(--muted); font-size: 13px; line-height: 1; }
-#knowledgeExplorePage button { font-family: inherit; cursor: pointer; color: var(--fg); background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; }
-#knowledgeExplorePage button:hover { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); background: var(--surface-1); }
+#knowledgeExplorePage button:not(:where(.explore-category-navigation *)) { font-family: inherit; cursor: pointer; color: var(--fg); background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; }
+#knowledgeExplorePage button:not(:where(.explore-category-navigation *)):hover { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); background: var(--surface-1); }
 #knowledgeExplorePage button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #knowledgeExplorePage button:disabled { opacity: .45; cursor: default; }
 .explore-top-category-bar { margin: 12px 0 18px; }
@@ -262,3 +262,6 @@ body.home-explore-active:not(.home-big-bang-active):not(.home-relation-active) #
 @media(max-width:750px){#knowledgeExplorePage .explore-knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}#knowledgeExplorePage .explore-media-tile:first-child .explore-tile-media{aspect-ratio:1.8}#knowledgeExplorePage .explore-tile-caption strong{font-size:16px}#knowledgeExplorePage .explore-media-tile:nth-child(n+6){grid-template-columns:80px minmax(0,1fr);grid-column:1/-1}#knowledgeExplorePage .explore-media-tile:first-child strong{font-size:26px}}
 @media(max-width:450px){#knowledgeExplorePage .explore-media-tile:first-child .explore-tile-caption{padding-top:12px}#knowledgeExplorePage .explore-media-tile:first-child strong{font-size:23px}#knowledgeExplorePage .explore-tile-caption strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#knowledgeExplorePage .explore-media-tile>.explore-tile-media>img{transition:none}}
+
+/* Category appearance is shared with the home navigation. */
+#knowledgeExplorePage .explore-category-navigation{position:relative;top:auto;margin-bottom:24px;overflow:visible}

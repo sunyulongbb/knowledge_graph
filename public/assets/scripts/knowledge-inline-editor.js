@@ -8,8 +8,18 @@
   const writes = new Map();
   const get = id => document.getElementById(id);
   const key = item => `kb:knowledge-body-draft:${encodeURIComponent(item.db)}:${encodeURIComponent(item.id)}:${item.lang}`;
+  function trimBodyEdges(html) {
+    let value = String(html || '').trim();
+    const blank = '(?:\\s|&nbsp;|&#160;|&#x0*a0;|\\u00a0|\\u200b|<br\\s*\\/?>)*';
+    const block = `(?:<br\\s*\\/?>|<(p|div)(?:\\s[^>]*)?>${blank}<\\/\\1>)`;
+    const leading = new RegExp(`^${block}`, 'i');
+    const trailing = new RegExp(`${block}$`, 'i');
+    let previous;
+    do { previous = value; value = value.replace(leading, '').replace(trailing, '').trim(); } while (value !== previous);
+    return value;
+  }
   function clean(html) {
-    if (window.DOMPurify) return window.DOMPurify.sanitize(html);
+    if (window.DOMPurify) return trimBodyEdges(window.DOMPurify.sanitize(html));
     const template = document.createElement('template'); template.innerHTML = html;
     template.content.querySelectorAll('script,style,iframe,object,embed,form,input,button,meta,link').forEach(element => element.remove());
     template.content.querySelectorAll('*').forEach(element => {
@@ -18,7 +28,7 @@
           || (['href', 'src'].includes(attribute.name) && !/^(https?:|\/|#|mailto:)/i.test(attribute.value))) element.removeAttribute(attribute.name);
       }
     });
-    return template.innerHTML;
+    return trimBodyEdges(template.innerHTML);
   }
   function show(item, message, retry = false) {
     if (current !== item) return;
@@ -86,11 +96,40 @@
     get('knowledgeBodyEditLanguage').hidden = true;
   }
   function pairParagraphs(english, chinese) {
-    return Array.from({ length: Math.max(english.length, chinese.length) }, (_, index) => ({ en: english[index] || null, zh: chinese[index] || null }));
+    const kind = node => {
+      const tag = node?.tagName?.toLowerCase();
+      if (!tag) return 'text';
+      if (/^h[1-6]$/.test(tag)) return tag;
+      if (['ul','ol','table','figure','img','video','hr','pre','blockquote'].includes(tag)) return tag;
+      if (node.querySelector?.('img,video,audio')) return 'figure';
+      return 'text';
+    };
+    const pairs = []; let en = 0, zh = 0;
+    while (en < english.length || zh < chinese.length) {
+      if (en >= english.length) { pairs.push({en:null,zh:chinese[zh++]}); continue; }
+      if (zh >= chinese.length) { pairs.push({en:english[en++],zh:null}); continue; }
+      const enKind = kind(english[en]), zhKind = kind(chinese[zh]);
+      if (enKind !== zhKind) {
+        const nextEn = english.slice(en + 1).findIndex(node => kind(node) === zhKind);
+        const nextZh = chinese.slice(zh + 1).findIndex(node => kind(node) === enKind);
+        if (nextEn >= 0 && (nextZh < 0 || nextEn <= nextZh)) { pairs.push({en:english[en++],zh:null}); continue; }
+        if (nextZh >= 0) { pairs.push({en:null,zh:chinese[zh++]}); continue; }
+      }
+      pairs.push({en:english[en++],zh:chinese[zh++]});
+    }
+    return pairs;
   }
   function paragraphs(html) {
     const template = document.createElement('template'); template.innerHTML = clean(html);
-    return Array.from(template.content.childNodes).filter(node => node.nodeType === 1 || node.textContent.trim());
+    const blocks = [];
+    const collect = node => {
+      if (node.nodeType === 1 && ['DIV','SECTION','ARTICLE','MAIN'].includes(node.tagName) && Array.from(node.children).some(child => /^(P|DIV|SECTION|H[1-6]|UL|OL|TABLE|FIGURE|BLOCKQUOTE|PRE)$/.test(child.tagName))) {
+        Array.from(node.childNodes).forEach(collect); return;
+      }
+      if (node.textContent.replace(/\u00a0/g,' ').trim() || node.nodeType === 1 && (node.matches('img,video,audio,table,hr') || node.querySelector('img,video,audio,table,hr'))) blocks.push(node);
+    };
+    Array.from(template.content.childNodes).forEach(collect);
+    return blocks;
   }
   function renderMode(mode) {
     if (!session) return;
@@ -106,9 +145,9 @@
       for (const pair of pairs) {
         const row = document.createElement('section'); row.className = 'knowledge-body-paragraph-pair';
         for (const lang of ['en', 'zh']) {
+          if (!pair[lang]) continue;
           const text = document.createElement('div'); text.lang = lang; text.dataset.bodyLanguage = lang; text.className = 'knowledge-body-paragraph-' + lang;
           if (pair[lang]) text.appendChild(pair[lang].cloneNode(true));
-          else { const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = lang === 'en' ? 'No corresponding English paragraph.' : '暂无对应中文段落'; text.appendChild(empty); }
           row.appendChild(text);
         }
         view.appendChild(row);
@@ -228,6 +267,6 @@
       if (current?.dirty || writes.size) { if (current?.dirty) remember(current); event.preventDefault(); event.returnValue = ''; }
     });
   }
-  window.kbKnowledgeInlineEditor = { reset, prepare(value) { node = value; }, mount, save, activate, changeMode, pairParagraphs, shouldPreserve, revision: () => revision };
+  window.kbKnowledgeInlineEditor = { reset, prepare(value) { node = value; }, mount, save, activate, changeMode, pairParagraphs, trimBodyEdges, shouldPreserve, revision: () => revision };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

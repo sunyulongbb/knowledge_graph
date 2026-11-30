@@ -356,3 +356,8 @@
 .quick-type-add svg { width:20px; height:20px; }
 .quick-type-delete i { font-size:15px; }
 .quick-type-choices button:disabled { opacity:.4; cursor:default; }
+
+.quick-language-switch{display:flex;gap:4px;margin:8px 0 12px;align-items:center}
+#quickKnowledgeDialog .quick-language-switch button{padding:5px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+#quickKnowledgeDialog .quick-language-switch button[aria-pressed=true]{color:var(--accent);border-color:var(--border);background:var(--surface-1)}
+#quickKnowledgeDialog .quick-language-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

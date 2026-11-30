@@ -363,3 +363,13 @@ html body #applicationHomePanel .home-settings-menu .home-workspace-chevron{disp
 #detailPanel .detail-open-graph{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;color:var(--accent);border-color:var(--border);background:var(--surface-0)}
 #detailPanel .detail-open-graph:hover{background:var(--surface-1)}
 #detailPanel .detail-open-graph i{margin:0}
+
+/* Give the recommendation feed breathing room beside and below navigation. */
+#applicationHomePanel .app-knowledge-panel.is-for-you-feed{padding-inline:28px;padding-top:12px;padding-bottom:28px}
+#applicationHomePanel .is-for-you-feed .recommendation-filter-bar{margin-bottom:26px}
+@media(min-width:1600px){#applicationHomePanel .app-knowledge-panel.is-for-you-feed{padding-inline:36px}}
+@media(max-width:900px){#applicationHomePanel .app-knowledge-panel.is-for-you-feed{padding-inline:20px;padding-top:10px}}
+@media(max-width:600px){#applicationHomePanel .app-knowledge-panel.is-for-you-feed{padding-inline:12px;padding-top:8px;padding-bottom:20px}#applicationHomePanel .is-for-you-feed .recommendation-filter-bar{margin-bottom:18px}}
+
+/* Fill the logo container vertically while preserving the image proportions. */
+#homeDiscoveryLogo img,.home-discovery-sidebar-head .home-discovery-mark img{position:absolute;inset:0 auto 0 50%;height:100%;width:auto;max-width:none;max-height:none;padding:0;object-fit:cover;transform:translateX(-50%)}

@@ -146,7 +146,7 @@
             <img id="appBannerPreview" alt="Banner 背景预览" hidden style="width:100%;height:120px;object-fit:cover;border-radius:8px" />
           </div>
           <div class="form-actions">
-            <button type="button" class="btn" onclick="window.openKnowledgeBackup()">\u77e5\u8bc6\u5907\u4efd</button><button type="button" class="btn" id="openKnowledgeSync">知识同步</button>
+            <button type="button" class="btn" onclick="window.openKnowledgeBackup()">\u77e5\u8bc6\u5907\u4efd</button><button type="button" class="btn" onclick="window.openKnowledgeImport()">知识导入</button><button type="button" class="btn" id="openKnowledgeSync">知识同步</button>
             <button type="submit" class="btn primary">保存</button>
             <button type="button" class="btn" id="closeAppSettingsModal">取消</button>
           </div>
@@ -222,30 +222,34 @@
     return modal;
   }
 
-  window.openKnowledgeBackup = function () {
-    const database=getCurrentDbSlug();if(!database)return;
-    let panel=document.getElementById('knowledgeBackupDialog');
-    if(panel){if(!panel.open)panel.showModal();return;}
-    panel=document.createElement('dialog');panel.id='knowledgeBackupDialog';panel.className='modal-content';
-    panel.setAttribute('aria-label','\u77e5\u8bc6\u5907\u4efd');
-    panel.innerHTML='<h3>\u77e5\u8bc6\u5907\u4efd</h3><p>\u624b\u52a8\u5907\u4efd\u5f53\u524d\u5e94\u7528\u7684\u77e5\u8bc6\u3001\u5173\u7cfb\u548c\u5b9a\u4e49\u3002</p><p role="status" data-backup-status></p><div class="form-actions"><button type="button" class="btn primary" data-backup-start>\u7acb\u5373\u5907\u4efd</button><button type="button" class="btn" data-backup-close>\u5173\u95ed</button></div>';
-    document.body.append(panel);panel.showModal();
-    const status=panel.querySelector('[data-backup-status]'),button=panel.querySelector('[data-backup-start]');
-    let timer;
-    const refresh=async(method='GET')=>{
-      clearTimeout(timer);button.disabled=true;
-      try{
-        const response=await fetch('/api/kb/knowledge-sync/backup?db='+encodeURIComponent(database),{method});
-        const data=await response.json();if(!response.ok)throw Error(data.error || 'Backup failed');
-        button.disabled=data.running;
-        status.textContent=data.running?'\u6b63\u5728\u5907\u4efd\uff0c\u5173\u95ed\u7a97\u53e3\u540e\u4ecd\u4f1a\u7ee7\u7eed\u2026':data.error ? '\u5907\u4efd\u5931\u8d25\uff1a'+data.error : data.backup ? '\u6700\u8fd1\u5907\u4efd\uff1a'+new Date(data.backup.completed_at).toLocaleString()+' ('+data.backup.entities+' \u6761\u77e5\u8bc6)' : '\u5c1a\u65e0\u5907\u4efd';
-        if(data.running && panel.open)timer=setTimeout(()=>refresh(),2000);
-      }catch(error){status.textContent=error.message;button.disabled=false;}
+  window.openKnowledgeBackup = function (importMode = false) {
+    const database = getCurrentDbSlug(); if (!database) return;
+    document.getElementById('knowledgeBackupDialog')?.remove();
+    const panel = document.createElement('dialog'); panel.id = 'knowledgeBackupDialog'; panel.className = 'modal-content';
+    panel.innerHTML = `<h3>${importMode ? '知识导入' : '知识备份'}</h3><p>当前应用的 ArangoDB 文档与引用的本地文件资源，导出为 GZIP 压缩包。不包含 ES 和 SQLite 数据。</p><p>导入仅支持恢复到原应用，同 ID 文档会被覆盖，其他文档保留。导入后搜索索引需要重新同步。</p><input type="file" accept=".gz" data-archive-file ${importMode ? '' : 'hidden'}><p role="status" data-archive-status></p><div class="form-actions"><button type="button" class="btn primary" data-archive-start>${importMode ? '导入备份' : '导出压缩包'}</button><button type="button" class="btn" data-archive-close>关闭</button></div>`;
+    document.body.append(panel); panel.showModal();
+    const button = panel.querySelector('[data-archive-start]'), status = panel.querySelector('[data-archive-status]');
+    panel.querySelector('[data-archive-close]').onclick = () => panel.close();
+    panel.addEventListener('close',()=>panel.remove());
+    button.onclick = async () => {
+      const file = panel.querySelector('[data-archive-file]').files?.[0];
+      if (importMode && !file) { status.textContent = '请选择备份压缩包'; return; }
+      if (importMode && !confirm('将覆盖当前应用中相同 ID 的知识和分类，是否导入？')) return;
+      button.disabled = true; status.textContent = importMode ? '正在上传并恢复…' : '正在打包数据库与文件资源…';
+      try {
+        const response = await fetch(`/api/kb/knowledge-archive/${importMode ? 'import' : 'export'}?db=${encodeURIComponent(database)}`, importMode ? {method:'POST',body:file} : {});
+        if (!response.ok) { const text = await response.text(); let message=text; try { message=JSON.parse(text).error || text; } catch {} throw new Error(message); }
+        if (importMode) {
+          const data = await response.json(); status.textContent = `导入完成：${data.documents} 条文档，${data.resources} 个文件。${data.missing?.length ? '原备份包含缺失资源。' : ''}`;
+          await window.loadClasses?.();
+        } else {
+          const blob = await response.blob(), url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href=url; link.download=`knowledge-${database}-${new Date().toISOString().slice(0,10)}.json.gz`; document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); status.textContent = '备份已导出';
+        }
+      } catch (error) { status.textContent = error.message || '操作失败，请重试'; }
+      finally { button.disabled = false; }
     };
-    button.onclick=()=>refresh('POST');panel.querySelector('[data-backup-close]').onclick=()=>panel.close();
-    panel.addEventListener('close',()=>{clearTimeout(timer);panel.remove();});
-    void refresh();
   };
+  window.openKnowledgeImport = () => window.openKnowledgeBackup(true);
   async function openKnowledgeSync() {
     const database = getCurrentDbSlug();
     if (!database) return;

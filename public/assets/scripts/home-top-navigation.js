@@ -2,6 +2,7 @@
   const get = id => document.getElementById(id);
   let select = () => {};
   let nodes = new Map();
+  let selectedId = '';
   function categoryTree(rows) {
     const records = new Map();
     function collect(items, parent = '') {
@@ -50,12 +51,13 @@
     const host = get('homeTopCategories'); if (!host) return;
     select = onSelect; const tree = categoryTree(rows); nodes = tree.records;
     host.replaceChildren();
-    host.appendChild(button({ id: '', name: '全部知识' }));
     for (const root of tree.roots) {
       if (!root.children.length) { const leaf = button(root); leaf.className = 'home-top-category-root'; host.appendChild(leaf); continue; }
       const details = document.createElement('details'); details.className = 'home-top-category-root';
       details.dataset.categoryId = root.id;
       const summary = document.createElement('summary'); summary.textContent = root.name;
+      summary.dataset.topCategory = root.id;
+      summary.title = '筛选此分类及全部下级分类，再次点击取消';
       const panel = document.createElement('div'); panel.className = 'home-top-category-dropdown';
       const columns = document.createElement('div'); columns.className = 'home-top-category-columns';
       root.children.forEach(child => columns.appendChild(group(child))); panel.appendChild(columns);
@@ -70,6 +72,7 @@
     setSelected('');
   }
   function setSelected(id) {
+    selectedId = String(id || '');
     const active = new Set([String(id || '')]); let node = nodes.get(String(id));
     while (node && !active.has(node.parent)) { active.add(node.parent); node = nodes.get(node.parent); }
     const host = get('homeTopCategories'); if (!host) return;
@@ -80,7 +83,9 @@
   }
   get('homeTopCategories')?.addEventListener('click', event => {
     const chosen = event.target.closest('[data-top-category]'); if (!chosen) return;
-    close(); setSelected(chosen.dataset.topCategory); select(chosen.dataset.topCategory);
+    event.preventDefault();
+    const next = chosen.dataset.topCategory === selectedId ? '' : chosen.dataset.topCategory;
+    close(); setSelected(next); select(next);
   });
   get('homeTopCategories')?.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse') return;

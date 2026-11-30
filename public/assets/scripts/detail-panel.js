@@ -2116,6 +2116,107 @@
       window.kbKnowledgeInlineEditor?.prepare(doc);
       window.kbDetailEditor?.show(doc, () => loadNodeDetailInline(nodeId, options));
       const wikiTopVideo = document.getElementById("wikiTopVideo");
+      let detailCoverSaveQueue = Promise.resolve();
+      const uploadVideoWithProgress = (url, form, progressHost) => new Promise((resolve, reject) => {
+        const progress = document.createElement('progress');
+        progress.className = 'detail-video-upload-progress'; progress.max = 100; progress.value = 0;
+        progress.setAttribute('aria-label', '视频上传进度');
+        const caption = document.createElement('span'); caption.textContent = '上传中 0%';
+        progressHost.replaceChildren(progress, caption);
+        const xhr = new XMLHttpRequest(); xhr.open('POST', String(url));
+        xhr.upload.onprogress = event => {
+          if (event.lengthComputable) {
+            const percent = Math.min(100, Math.round(event.loaded / event.total * 100));
+            progress.value = percent; caption.textContent = `上传中 ${percent}%`;
+          } else { progress.removeAttribute('value'); caption.textContent = '正在上传视频…'; }
+        };
+        xhr.upload.onload = () => { progress.value = 100; caption.textContent = '上传完成，正在处理…'; };
+        xhr.onerror = () => reject(new Error('网络异常，视频上传失败，请重试'));
+        xhr.onabort = () => reject(new Error('视频上传已取消'));
+        xhr.onload = () => {
+          if (xhr.status < 200 || xhr.status >= 300) { reject(new Error(`视频上传失败 (${xhr.status})`)); return; }
+          try { resolve(JSON.parse(xhr.responseText)); } catch { reject(new Error('上传结果解析失败')); }
+        };
+        xhr.send(form);
+      });
+          const captureDetailVideoCover = (videoEl) => {
+            if (!(videoEl instanceof HTMLVideoElement)) return "";
+            const width = Number(videoEl.videoWidth || 0);
+            const height = Number(videoEl.videoHeight || 0);
+            if (!width || !height || videoEl.readyState < 2) return "";
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext("2d");
+            if (!context) return "";
+            context.drawImage(videoEl, 0, 0, width, height);
+            return canvas.toDataURL("image/jpeg", 0.82);
+          };
+
+          const createUploadedVideoCover = (file) => new Promise((resolve) => {
+            const preview = document.createElement('video');
+            const objectUrl = URL.createObjectURL(file);
+            let finished = false;
+            const finish = (cover = '') => {
+              if (finished) return;
+              finished = true; clearTimeout(timeout);
+              preview.onloadeddata = preview.onseeked = preview.onerror = null;
+              preview.removeAttribute('src'); preview.load(); URL.revokeObjectURL(objectUrl);
+              resolve(cover);
+            };
+            const capture = () => {
+              try { finish(captureDetailVideoCover(preview)); }
+              catch { finish(); }
+            };
+            const timeout = setTimeout(() => finish(), 15000);
+            preview.muted = true; preview.playsInline = true; preview.preload = 'auto';
+            preview.onloadeddata = () => {
+              const time = Math.min(1, Number.isFinite(preview.duration) ? preview.duration / 4 : 0);
+              if (time > 0) { preview.onseeked = capture; preview.currentTime = time; }
+              else capture();
+            };
+            preview.onerror = () => finish();
+            preview.src = objectUrl;
+          });
+
+      const uploadVideoButton = document.getElementById('btnDetailUploadVideo');
+      const uploadVideoStatus = document.getElementById('detailUploadVideoStatus');
+      if (uploadVideoStatus) uploadVideoStatus.textContent = '';
+      if (uploadVideoButton) {
+        uploadVideoButton.hidden = !(doc?.can_edit || canEditDefaultApplication());
+        uploadVideoButton.disabled = false;
+        uploadVideoButton.onclick = () => {
+          const input = document.createElement('input'); input.type = 'file'; input.accept = 'video/*,.mkv,.avi';
+          input.onchange = async () => {
+            const file = input.files?.[0]; if (!file) return;
+            uploadVideoButton.disabled = true;
+            const status = message => { if (uploadVideoStatus) uploadVideoStatus.textContent = message; };
+            const scoped = path => { const url = new URL(path,location.origin); url.searchParams.set('db',window.getCurrentDbParam() || 'default'); return url; };
+            try {
+              if (file.size > 5000 * 1024 * 1024) throw new Error('视频不能超过 5000MB');
+              status('正在上传视频…');
+              const coverPromise = createUploadedVideoCover(file).catch(() => '');
+              const form = new FormData(); form.append('file',file);
+              const uploaded = await uploadVideoWithProgress(scoped('/api/kb/upload-video'),form,uploadVideoStatus); if (!uploaded.url) throw new Error('上传未返回视频地址');
+              status('正在保存…');
+              await detailCoverSaveQueue.catch(() => null);
+              const latestUrl = scoped('/api/kb/node'); latestUrl.searchParams.set('id',fullId);
+              const latestResponse = await fetch(latestUrl); if (!latestResponse.ok) throw new Error('无法读取最新视频列表');
+              const latestData = await latestResponse.json(); const latest = latestData.node || latestData.doc;
+              if (!latest) throw new Error('目标不存在');
+              const videos = [...new Set([...normalizeMediaStringList(latest.video),...normalizeMediaStringList(latest.videos)])];
+              let covers = latest.covers; if (typeof covers === 'string') { try { covers = JSON.parse(covers); } catch { covers = []; } }
+              covers = Array.isArray(covers) ? covers.slice(0,videos.length) : [];
+              while (covers.length < videos.length) covers.push(''); covers.push(await coverPromise);
+              const response = await fetch(scoped('/api/kb/nodes/update'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(fullId).replace(/^entity\//,''),videos:[...videos,uploaded.url],covers})});
+              const result = await response.json().catch(() => ({})); if (!response.ok || result.ok === false) throw new Error(result.error || '视频保存失败');
+              if (String(window.kbActiveDetailNodeId) === String(fullId)) await showNodeDetailInline(routeId || fullId,{preserveSidebarState});
+            } catch (error) { status(error.message || '上传失败，请重试'); }
+            finally { uploadVideoButton.disabled = false; }
+          };
+          input.click();
+        };
+      }
       if (wikiTopVideo) {
         wikiTopVideo.innerHTML = "";
         const videoUrls = [
@@ -2178,48 +2279,8 @@
           let playlistNav = null;
           let currentPlayerEl = null;
           let activePlaylistIndex = 0;
-          let detailCoverSaveQueue = Promise.resolve();
+
           let detailManualCoverSaving = false, detailVideoDeleting = false;
-
-          const captureDetailVideoCover = (videoEl) => {
-            if (!(videoEl instanceof HTMLVideoElement)) return "";
-            const width = Number(videoEl.videoWidth || 0);
-            const height = Number(videoEl.videoHeight || 0);
-            if (!width || !height || videoEl.readyState < 2) return "";
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const context = canvas.getContext("2d");
-            if (!context) return "";
-            context.drawImage(videoEl, 0, 0, width, height);
-            return canvas.toDataURL("image/jpeg", 0.82);
-          };
-
-          const createUploadedVideoCover = (file) => new Promise((resolve) => {
-            const preview = document.createElement('video');
-            const objectUrl = URL.createObjectURL(file);
-            let finished = false;
-            const finish = (cover = '') => {
-              if (finished) return;
-              finished = true; clearTimeout(timeout);
-              preview.onloadeddata = preview.onseeked = preview.onerror = null;
-              preview.removeAttribute('src'); preview.load(); URL.revokeObjectURL(objectUrl);
-              resolve(cover);
-            };
-            const capture = () => {
-              try { finish(captureDetailVideoCover(preview)); }
-              catch { finish(); }
-            };
-            const timeout = setTimeout(() => finish(), 15000);
-            preview.muted = true; preview.playsInline = true; preview.preload = 'auto';
-            preview.onloadeddata = () => {
-              const time = Math.min(1, Number.isFinite(preview.duration) ? preview.duration / 4 : 0);
-              if (time > 0) { preview.onseeked = capture; preview.currentTime = time; }
-              else capture();
-            };
-            preview.onerror = () => finish();
-            preview.src = objectUrl;
-          });
 
           const updateDetailVideoCover = async (item, playerEl, { manual = false } = {}) => {
             if (!doc?.can_edit && !canEditDefaultApplication()) {
@@ -2532,9 +2593,7 @@
                   if (file.size > 5000 * 1024 * 1024) throw new Error('视频不能超过 5000MB');
                   const coverPromise = createUploadedVideoCover(file);
                   const data = new FormData(); data.append('file', file);
-                  const upload = await fetch(scoped('/api/kb/upload-video'), {method:'POST', body:data});
-                  if (!upload.ok) throw new Error(await upload.text() || '上传失败');
-                  const uploaded = await upload.json();
+                  const uploaded = await uploadVideoWithProgress(scoped('/api/kb/upload-video'),data,status);
                   if (!uploaded.url) throw new Error('上传未返回视频地址');
                   status.textContent = '正在保存…';
                   await detailCoverSaveQueue.catch(() => null);

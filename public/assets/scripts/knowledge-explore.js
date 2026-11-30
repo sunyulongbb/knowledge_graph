@@ -226,14 +226,19 @@
   function topCategoryFilter() {
     if (loadingTree || !tree.roots.length) return '';
     const activeRoot = rootOf(selected);
-    return `<nav class="recommendation-filter-bar explore-top-category-bar" aria-label="一级分类筛选">
-      <div class="recommendation-type-filter">
-        <button type="button" data-explore-category="" aria-pressed="${!selected && !selectedTag}">全部</button>
-        ${tree.roots.map(row => `<button type="button" data-explore-category="${escape(row.id)}" aria-pressed="${row.id === activeRoot}">${escape(name(row))}</button>`).join('')}
-      </div>
-    </nav>`;
+    const button = row => `<button type="button" data-explore-category="${escape(row.id)}" ${selected === row.id ? 'aria-current="true"' : ''}>${escape(name(row))}</button>`;
+    const branch = (row, seen = new Set()) => {
+      if (seen.has(row.id)) return '';
+      const next = new Set(seen); next.add(row.id);
+      const children = childrenOf(row.id);
+      return `<li>${button(row)}${children.length ? `<ul>${children.map(child => branch(child,next)).join('')}</ul>` : ''}</li>`;
+    };
+    return `<nav class="home-top-categories explore-category-navigation" aria-label="分类筛选导航">${tree.roots.map(root => {
+      const children = childrenOf(root.id);
+      if (!children.length) return button(root);
+      return `<details class="home-top-category-root${activeRoot === root.id ? ' is-active' : ''}"><summary data-explore-category="${escape(root.id)}">${escape(name(root))}</summary><div class="home-top-category-dropdown"><div class="home-top-category-columns">${children.map(child => `<section class="home-top-category-group"><h3 class="home-top-category-heading">${button(child)}</h3>${childrenOf(child.id).length ? `<ul>${childrenOf(child.id).map(row => branch(row,new Set([root.id,child.id]))).join('')}</ul>` : ''}</section>`).join('')}</div><div class="home-top-category-footer">${button(root)}</div></div></details>`;
+    }).join('')}</nav>`;
   }
-
   function render() {
     const scrollTop = ['app_explore','joined_type'].includes(window.kbViewMode) ? panel.scrollTop : savedScrollTop;
     savedScrollTop = scrollTop;
@@ -242,7 +247,7 @@
     else if (treeError) content = `<div class="explore-state" role="alert">${escape(treeError)} <button type="button" data-explore-retry>重新加载</button></div>`;
     else if (!selectedTag && !tree.byId.size) content = '<div class="explore-state"><i class="fa-solid fa-shapes" aria-hidden="true"></i><h2>还没有分类</h2><p>在知识库中建立分类后，即可在这里探索。</p><button type="button" data-explore-workspace>管理分类</button></div>';
     else if (selected || selectedTag) {
-      content = subcategoryFilter();
+      content = '';
       content += knowledgeSection();
     } else {
       const recommended = [...tree.byId.values()].filter(row => Number(row.instance_count) > 0)
@@ -386,6 +391,18 @@
       loadingTree = false; treeError = error.message || '分类加载失败'; render();
     }
   };
+  panel.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse') return;
+    const root = event.target.closest('.explore-category-navigation details');
+    if (!root) return;
+    panel.querySelectorAll('.explore-category-navigation details[open]').forEach(item => { if (item !== root) item.open = false; });
+    root.open = true;
+  });
+  panel.addEventListener('pointerout', event => {
+    if (event.pointerType !== 'mouse') return;
+    const nav = event.target.closest('.explore-category-navigation');
+    if (nav && !nav.contains(event.relatedTarget)) nav.querySelectorAll('details[open]').forEach(item => item.open = false);
+  });
   panel.addEventListener('click', event => {
     const joinButton = event.target.closest('[data-explore-join]');
     const joinId = joinButton?.dataset.exploreJoin || selected;
@@ -409,7 +426,10 @@
     }
     if(event.target.closest('[data-explore-big-bang]')) { savedScrollTop=panel.scrollTop; clearTimeout(scrollTimer); window.setViewMode('big_bang'); return; }
     const category = event.target.closest('[data-explore-category]');
-    if (category) { selectCategory(category.dataset.exploreCategory); return; }
+    if (category) {
+      if (category.tagName === 'SUMMARY' && !matchMedia('(hover: hover)').matches && !category.parentElement.open) return;
+      event.preventDefault(); panel.querySelectorAll('.explore-category-navigation details[open]').forEach(item => item.open = false); selectCategory(category.dataset.exploreCategory === selected ? '' : category.dataset.exploreCategory); return;
+    }
     if (event.target.closest('[data-explore-load-more]')) { loadMoreItems(); return; }
     const detail = event.target.closest('[data-explore-detail]');
     if (detail) { savedScrollTop = panel.scrollTop; clearTimeout(scrollTimer); window.setViewMode('knowledge_detail', { targetNodeId: detail.dataset.exploreDetail }); return; }

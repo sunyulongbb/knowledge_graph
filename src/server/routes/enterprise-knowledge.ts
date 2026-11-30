@@ -1,4 +1,5 @@
 import { handleImageAssets } from './image-assets.ts';
+import { exportKnowledge, importKnowledge } from '../knowledge-archive.ts';
 import { knowledgeText, knowledgeTexts, knowledgeTextLanguage } from '../../shared/knowledge-text.ts';
 import { fetchWikipediaMarkdown } from '../wikipedia-import.ts';
 import { wikidataImportStream } from '../wikidata-import-stream.ts';
@@ -49,6 +50,8 @@ const schemaReadPaths = new Set(['/api/kb/ontologies', '/api/kb/ontology/tree', 
 const propertyWritePaths = new Set(['/api/kb/property_create', '/api/kb/property_update', '/api/kb/property_delete', '/api/kb/ontology/property']);
 export const enterpriseMediaPath = (path: string) => /^\/static\/uploads\/(?:.*\/)?(node-images|node-videos|node-pdfs)\//i.test(path.replace(/\/{2,}/g, '/'));
 export function enterpriseKnowledgePath(path: string) {
+  if (path.startsWith('/api/kb/knowledge-archive/')) return true;
+  if (path.startsWith('/api/kb/classes/')) return true;
   if (path === '/api/kb/tags' || path === '/api/kb/upload-image' || path.startsWith('/api/kb/image-assets')) return true;
   return enterpriseMediaPath(path) || /^\/api\/kb\/(?:discover\/|geography\/|reports(?:\/|$)|node(?:s)?(?:\/|$)|node-types$|entity(?:_|\/)|attributes(?:\/|$)|relations(?:\/|$)|graph$|edge$|stats$|classes$|gallery_|knowledge-|entry(?:\/|$)|shorts_|fetch$|clean\/)/.test(path)
     || path.startsWith('/api/wiki/') || path.startsWith('/api/knowledge/') || path.startsWith('/api/comments/') || path.startsWith('/api/sparql/import');
@@ -102,6 +105,18 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
       const user = deps.getUser(req);
       const path = url.pathname;
       const store = deps.store;
+      if (path.startsWith('/api/kb/knowledge-archive/')) {
+        if (!user || (user.role !== 'admin' && Number(project.owner_user_id) !== user.id)) throw new KnowledgeStoreError('需要应用所有者或管理员权限',403);
+        if (path.endsWith('/export') && method === 'GET') {
+          const bytes = await exportKnowledge(store,database,Number(project.id));
+          return new Response(bytes,{headers:{'Content-Type':'application/gzip','Content-Disposition':`attachment; filename="knowledge-${encodeURIComponent(database)}-${Date.now()}.json.gz"`,'Cache-Control':'no-store'}});
+        }
+        if (path.endsWith('/import') && method === 'POST') {
+          const result = await importKnowledge(store,database,new Uint8Array(await req.arrayBuffer()));
+          return Response.json({ok:true,...result});
+        }
+        return Response.json({error:'不支持的备份操作'},{status:405});
+      }
       if (path === '/api/kb/upload-image' || path.startsWith('/api/kb/image-assets')) {
         const response = await handleImageAssets(req, url, store, project, user, Boolean(user && deps.canCreate(user, project)));
         if (path.endsWith('/associate') && response.ok && deps.sync) {
@@ -138,6 +153,68 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
         if (new TextEncoder().encode(raw).length > 2*1024*1024) throw new ClassImportError('JSON 文件不能超过 2 MB');
         let input; try { input = JSON.parse(raw.replace(/^\uFEFF/,'')); } catch { throw new ClassImportError('JSON 格式错误'); }
         return Response.json({ok:true,...await importEnterpriseClasses(store,database,Number(project.id),input,() => deps.getSchema?.(project))});
+      }
+      if (['/api/kb/classes/update', '/api/kb/classes/reorder'].includes(path) && method === 'POST') {
+        const current = loggedIn();
+        if (!deps.canCreate(current, project)) throw new KnowledgeStoreError('需要应用成员权限才能编辑分类', 403);
+        const input = await req.json() as Doc;
+        await store.ensureImportSchema(database);
+        const result = await store.transaction(database, async trx => {
+          const seed = await store.importSchema(database, trx) || deps.getSchema?.(project);
+          const schema = structuredClone({ classes: seed?.classes || [], ontologies: seed?.ontologies || [], properties: seed?.properties || [], ontology_properties: seed?.ontology_properties || [] });
+          const byId = new Map(schema.classes.map(row => [row.id, row]));
+          const reorder = path.endsWith('/reorder');
+          const changes = reorder ? input.updates : [input];
+          if (!Array.isArray(changes) || !changes.length) throw new KnowledgeStoreError('请选择要修改的分类');
+          const seen = new Set();
+          for (const change of changes) {
+            const row = byId.get(change.id);
+            if (!row || seen.has(change.id)) throw new KnowledgeStoreError('分类不存在、重复或不属于当前应用');
+            seen.add(change.id);
+            if (change.parent_id !== undefined) {
+              const parent = change.parent_id || null;
+              if (parent && !byId.has(parent)) throw new KnowledgeStoreError('目标父分类不属于当前应用');
+              row.parent_id = parent;
+            }
+            if (change.sort_order !== undefined) {
+              const order = Number(change.sort_order);
+              if (!Number.isFinite(order) || order < 0) throw new KnowledgeStoreError('分类顺序无效');
+              row.sort_order = order;
+            }
+            if (!reorder) {
+              for (const field of ['name','description','color','image']) if (change[field] !== undefined) {
+                if (typeof change[field] !== 'string') throw new KnowledgeStoreError('分类字段必须是文本');
+                row[field] = change[field].trim();
+              }
+              for (const field of ['tags','analyses']) if (change[field] !== undefined) {
+                if (!Array.isArray(change[field])) throw new KnowledgeStoreError('分类条目格式错误');
+                row[field] = change[field];
+              }
+              for (const field of ['labels','descriptions']) if (change[field] !== undefined) {
+                const map = change[field];
+                if (!map || typeof map !== 'object' || Array.isArray(map) || Object.values(map).some(value => typeof value !== 'string')) throw new KnowledgeStoreError('多语言内容格式错误');
+                row[field] = map;
+                row[field === 'labels' ? 'name' : 'description'] = map.zh?.trim() || map.en?.trim() || Object.values(map).find((value: any) => value.trim()) || '';
+              }
+              if (!row.name) throw new KnowledgeStoreError('分类名称不能为空');
+            }
+          }
+          for (const id of seen) {
+            const ancestors = new Set();
+            let cursor: any = id;
+            while (cursor) {
+              if (ancestors.has(cursor)) throw new KnowledgeStoreError('不能将分类移动到自身或其后代下面');
+              ancestors.add(cursor); cursor = byId.get(cursor)?.parent_id;
+            }
+          }
+          const { body } = await store.client.database(database, '/_api/document/knowledge_schema?overwriteMode=replace', {
+            method: 'POST', headers: { 'x-arango-trx-id': trx }, body: JSON.stringify([{ _key: 'definitions', ...schema }]),
+          });
+          if (!Array.isArray(body) || body.some(row => row.error)) throw new Error('分类保存失败');
+          return reorder ? { updated: changes.length } : byId.get(input.id)!;
+        }, ['knowledge_schema']);
+        const sync = await synchronizeWrite();
+        return Response.json({ ...result, ok: true, sync });
       }
       if (path === '/api/kb/classes' && method === 'POST') {
         const current = loggedIn();
@@ -643,7 +720,7 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
             let added = true;
             while (added) {
               added = false;
-              for (const cls of schema.classes) if (descendants.has(cls.parent_id) && !descendants.has(cls.id)) { descendants.add(cls.id); added = true; }
+              for (const cls of schema.classes) if (descendants.has(cls.parent_id || cls.parent) && !descendants.has(cls.id)) { descendants.add(cls.id); added = true; }
             }
             classIds = [...descendants];
           }
