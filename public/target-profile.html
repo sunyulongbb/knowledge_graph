@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>目标画像 · 情报态势</title><link rel="stylesheet" href="/assets/styles/target-profile.css"></head>
 <body>
-<header><div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><h1>目标画像</h1><span id="headerTarget"></span></div><div id="metrics" class="metrics"></div><nav><button id="refresh">刷新数据</button><button id="fullscreen">全屏</button></nav></header>
+<header><div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><h1>目标画像</h1><span id="headerTarget"></span></div><div id="metrics" class="metrics"></div><nav><button id="openArticle">查看正文</button><button id="openMetadata">完整档案</button><button id="refresh">刷新数据</button><button id="fullscreen">全屏</button></nav></header>
 <div id="status" role="status"></div>
 <main>
 <section class="identity panel"><h2>目标档案 <small>IDENTITY</small></h2><div class="panel-body"><div id="images"></div><h3 id="name">—</h3><p id="description"></p><div id="identity"></div><div id="coverage"></div></div></section>
 <section class="media panel"><h2>影像资料 <span id="mediaCount"></span></h2><div class="panel-body"><section id="videoSection" hidden><h4>目标视频 <span id="videoCount"></span></h4><div id="videoList"></div></section><p id="mediaEmpty" class="empty" hidden>暂无本地视频资料</p></div></section>
 <section class="attributes panel"><h2>目标属性 <span id="attributeCount"></span></h2><input id="search" type="search" placeholder="搜索属性或内容" aria-label="搜索属性"><div id="attributes"></div></section>
-<section class="network panel"><h2>关联目标 <small>点击查看画像</small></h2><div id="relationSummary"></div><div id="network"></div></section>
-<section class="article panel"><h2>知识正文 <small>INTELLIGENCE BRIEF</small></h2><div id="article"></div></section>
+<section class="network panel"><h2>关联目标 <small>点击查看画像</small></h2><div id="relationSummary"></div><div id="network"></div><div class="graph-key">实线：直接关联 · 点击节点查看画像 <span id="graphLimit"></span></div></section>
+<section class="core-facts panel"><h2>核心要素 <small>KEY FACTS</small></h2><div id="factComposition" aria-label="属性构成"></div><div id="coreFacts"></div></section>
 <section class="relations panel"><h2>关联情报明细 <small>RELATION RECORDS</small></h2><div id="relations"></div></section>
-<section class="metadata panel"><h2>完整档案 <small>原始字段</small></h2><div id="metadata"></div></section>
-</main><dialog id="videoDialog"><div class="video-dialog-bar"><strong id="videoTitle">目标视频</strong><button id="closeVideo" type="button">关闭</button></div><video id="videoPlayer" controls playsinline preload="metadata"></video><div id="videoError"></div></dialog><script src="/assets/scripts/target-profile.js"></script>
+
+</main><dialog id="articleDialog" class="document-dialog"><div class="video-dialog-bar"><strong>知识正文</strong><button type="button" data-close-dialog>关闭</button></div><div id="article"></div></dialog><dialog id="metadataDialog" class="document-dialog"><div class="video-dialog-bar"><strong>完整档案</strong><button type="button" data-close-dialog>关闭</button></div><div id="metadata"></div></dialog><dialog id="videoDialog"><div class="video-dialog-bar"><strong id="videoTitle">目标视频</strong><button id="closeVideo" type="button">关闭</button></div><video id="videoPlayer" controls playsinline preload="metadata"></video><div id="videoError"></div></dialog><script src="/assets/scripts/target-profile.js"></script>
 </body></html>
