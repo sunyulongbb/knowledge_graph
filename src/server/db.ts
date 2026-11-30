@@ -745,6 +745,8 @@ function ensureSharedTables() {
   runSafe("ALTER TABLE classes ADD COLUMN sort_order INTEGER");
   runSafe("ALTER TABLE classes ADD COLUMN tags TEXT");
   runSafe("ALTER TABLE classes ADD COLUMN analyses TEXT");
+  runSafe("ALTER TABLE classes ADD COLUMN labels TEXT");
+  runSafe("ALTER TABLE classes ADD COLUMN descriptions TEXT");
   runSafe("UPDATE classes SET sort_order = rowid WHERE sort_order IS NULL");
 
   appDb.run(`

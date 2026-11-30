@@ -86,3 +86,33 @@
 #wikiView .knowledge-body-paragraph-pair p { margin-bottom:0; }
 #wikiView[contenteditable="false"] { cursor:default; }
 @media(max-width:600px) { .detail-knowledge-edit-columns { flex-direction:column; } .detail-knowledge-edit-dialog { padding:16px; } }
+
+.detail-knowledge-edit-inline{width:100%;max-height:none;overflow:visible;margin:12px 0;padding:16px;background:var(--surface-1,var(--surface-0));border-radius:8px}
+.detail-knowledge-edit-inline[hidden]{display:none}
+.detail-knowledge-edit-inline h2{font-size:16px;margin-bottom:12px}
+.detail-knowledge-edit-inline input,.detail-knowledge-edit-inline textarea{width:100%;box-sizing:border-box}
+.detail-knowledge-edit-inline .detail-knowledge-edit-actions{position:sticky;bottom:0;padding:10px 0;background:var(--surface-1,var(--surface-0))}
+
+.detail-field-editing{display:block!important;white-space:normal!important}
+.detail-field-input{display:block;width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--surface-0);border:1px solid var(--border-strong);border-radius:5px;padding:6px 8px;resize:vertical}
+.detail-field-tools{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;font-weight:400}
+
+/* Bilingual metadata follows the same English / Chinese reading order. */
+#wikiTopTitle.detail-language-pair,#wikiTopDesc.detail-language-pair,#wikiAliases.detail-language-pair{display:flex!important;flex-direction:column;gap:6px;align-items:stretch;white-space:normal}
+#wikiTopTitle.detail-language-pair{gap:3px;line-height:1.35;min-width:0}
+#wikiTopTitle.detail-language-pair>.detail-language-value[lang=en]{font-size:24px;font-weight:700;letter-spacing:-.02em}
+#wikiTopTitle.detail-language-pair>.detail-language-value[lang=zh]{font-size:18px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+#wikiTopDesc.detail-language-pair{margin:10px 0 12px;padding:0 0 0 12px;border-left:2px solid var(--border-strong);line-height:1.75;font-size:14px}
+#wikiTopDesc.detail-language-pair>.detail-language-value[lang=en]{color:var(--fg)}
+#wikiTopDesc.detail-language-pair>.detail-language-value[lang=zh]{color:var(--muted);font-size:13px}
+#wikiAliases.detail-language-pair{gap:7px;margin:8px 0 12px}
+.detail-alias-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;white-space:normal}
+.detail-alias-chip{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:5px;font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:12px;font-weight:400;line-height:1.6;background:var(--surface-1,transparent);color:var(--fg)}
+#wikiAliases.detail-language-pair>.detail-language-value[lang=zh] .detail-alias-chip{color:var(--muted);background:transparent}
+.detail-language-value .detail-language-missing{font-size:12px;opacity:.65;font-weight:400}
+#wikiTopTitle.detail-field-editing,#wikiTopDesc.detail-field-editing,#wikiAliases.detail-field-editing{display:block!important}
+@media(max-width:600px){#wikiTopTitle.detail-language-pair>.detail-language-value[lang=en]{font-size:21px}#wikiTopTitle.detail-language-pair>.detail-language-value[lang=zh]{font-size:16px}#wikiTopDesc.detail-language-pair{padding-left:9px;gap:4px}}
+
+.detail-class-language-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:260px;white-space:normal}
+.detail-class-language-editor input{min-width:0;width:100%;box-sizing:border-box;padding:5px 7px;background:var(--surface-0);color:var(--fg);border:1px solid var(--border-strong);border-radius:4px}
+.detail-class-language-editor button{cursor:pointer;padding:4px 8px}.detail-class-language-editor [role=status]{grid-column:1/-1;color:var(--muted)}

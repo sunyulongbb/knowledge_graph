@@ -95,6 +95,7 @@
   function renderMode(mode) {
     if (!session) return;
     session.mode = mode; session.editing = false;
+    window.kbDetailLanguage?.setMode(mode);
     current = session.docs[mode === 'en' ? 'en' : 'zh'];
     const view = get('wikiView'); view.contentEditable = 'false'; view.removeAttribute('role'); view.removeAttribute('aria-multiline');
     view.setAttribute('aria-label', '知识信息正文');
@@ -106,7 +107,6 @@
         const row = document.createElement('section'); row.className = 'knowledge-body-paragraph-pair';
         for (const lang of ['en', 'zh']) {
           const text = document.createElement('div'); text.lang = lang; text.dataset.bodyLanguage = lang; text.className = 'knowledge-body-paragraph-' + lang;
-          const label = document.createElement('small'); label.className = 'knowledge-body-language-label'; label.textContent = lang === 'en' ? 'English' : '中文'; text.appendChild(label);
           if (pair[lang]) text.appendChild(pair[lang].cloneNode(true));
           else { const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = lang === 'en' ? 'No corresponding English paragraph.' : '暂无对应中文段落'; text.appendChild(empty); }
           row.appendChild(text);
@@ -123,7 +123,6 @@
     get('btnKnowledgeBodyRestore').hidden = true;
     show(current, '');
     document.querySelectorAll('[data-knowledge-body-mode]').forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.knowledgeBodyMode === mode)); });
-    get('knowledgeBodyParallelHint').hidden = mode !== 'bilingual';
   }
   function activate(language) {
     if (!session?.canEdit || session.editing) return;

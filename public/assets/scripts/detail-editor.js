@@ -1,93 +1,77 @@
-(function () {
+﻿(function () {
   let context = null;
-  let editing = null;
-  let saving = false;
-  const byId = id => document.getElementById(id);
-  const list = value => {
-    if (Array.isArray(value)) return value;
-    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
-  };
-  const lines = value => [...new Set(String(value || '').split(/\r?\n/).map(value => value.trim()).filter(Boolean))];
-  function payload(form, snapshot) {
-    const data = new FormData(form);
-    const result = { id: snapshot.doc.id || snapshot.doc._id, tags: lines(data.get('tags')), link: String(data.get('link') || '').trim() };
-    if (snapshot.multilingual) {
-      result.labels = {}; result.descriptions = {}; result.aliases_by_language = {};
-      for (const language of ['zh', 'en']) {
-        result.labels[language] = String(data.get(`name_${language}`) || '').trim();
-        result.descriptions[language] = String(data.get(`description_${language}`) || '').trim();
-        result.aliases_by_language[language] = lines(data.get(`aliases_${language}`));
-      }
-      if (!result.labels.zh && !result.labels.en) throw new Error('请至少填写一个中文或英文名称');
-    } else {
-      result.name = String(data.get('name_zh') || '').trim();
-      result.description = String(data.get('description_zh') || '').trim();
-      result.aliases = lines(data.get('aliases_zh'));
-      if (!result.name) throw new Error('请填写知识名称');
-    }
-    if (result.link && !/^https?:\/\//i.test(result.link)) throw new Error('链接须以 http:// 或 https:// 开头');
-    return result;
+  let active = null;
+  const fields = {wikiTopTitle: ['labels','name','名称'], wikiTopDesc: ['descriptions','description','描述'], wikiAliases: ['aliases_by_language','aliases','别名']};
+  const lines = value => [...new Set(value.split(/\r?\n/).map(text => text.trim()).filter(Boolean))];
+  function cancel() {
+    if (!active || active.saving) return;
+    const item = active; active = null;
+    item.host.replaceChildren(...item.original);
+    item.host.classList.remove('detail-field-editing');
   }
-  function open() {
-    if (!context?.doc.can_edit || saving) return;
-    editing = { ...context, multilingual: Boolean(context.doc.labels && typeof context.doc.labels === 'object') };
-    const form = byId('detailKnowledgeEditForm');
-    form.reset();
-    for (const language of ['zh', 'en']) {
-      for (const [field, key] of [['name', 'labels'], ['description', 'descriptions']]) {
-        form.elements.namedItem(`${field}_${language}`).value = window.kbDetailLanguage.localized(editing.doc, key, language);
-      }
-      const aliases = editing.doc.aliases_by_language?.[language];
-      form.elements.namedItem(`aliases_${language}`).value = aliases
-        ? aliases.map(value => typeof value === 'string' ? value : value.value).join('\n')
-        : !editing.multilingual && language === 'zh' ? list(editing.doc.aliases).join('\n') : '';
-    }
-    form.elements.namedItem('tags').value = list(editing.doc.tags).join('\n');
-    form.elements.namedItem('link').value = editing.doc.link || '';
-    byId('detailEditEnglish').hidden = !editing.multilingual;
-    byId('detailKnowledgeEditStatus').textContent = '';
-    byId('detailKnowledgeEditDialog').showModal();
-    form.elements.namedItem('name_zh').focus();
-  }
-  function bind() {
-    const dialog = byId('detailKnowledgeEditDialog');
-    byId('btnDetailEditKnowledge')?.addEventListener('click', open);
-    byId('btnDetailEditCancel')?.addEventListener('click', () => { if (!saving) dialog.close(); });
-    dialog?.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
-    byId('detailKnowledgeEditForm')?.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (saving || !editing) return;
-      const status = byId('detailKnowledgeEditStatus');
-      const snapshot = editing;
-      let body;
-      try { body = payload(event.target, snapshot); } catch (error) { status.textContent = error.message; return; }
-      saving = true;
-      event.target.querySelectorAll('button,input,textarea').forEach(element => { element.disabled = true; });
-      status.textContent = '正在保存…';
+  function begin(host, language) {
+    if (!context?.doc.can_edit || active) return;
+    const snapshot = context;
+    const [field, legacy, title] = fields[host.id];
+    const lang = language || (window.kbDetailLanguage.getMode() === 'en' ? 'en' : 'zh');
+    const multilingual = Boolean(snapshot.doc.labels && typeof snapshot.doc.labels === 'object');
+    const raw = snapshot.doc[field]?.[lang];
+    const value = field === 'aliases_by_language' && Array.isArray(raw) ? raw.map(item => typeof item === 'string' ? item : item.value).join('\n') : window.kbDetailLanguage.localized(snapshot.doc, field, lang);
+    const original = Array.from(host.childNodes);
+    const editor = document.createElement(host.id === 'wikiTopTitle' ? 'input' : 'textarea');
+    editor.className = 'detail-field-input'; editor.value = value; editor.setAttribute('aria-label', title); if (editor.tagName === 'TEXTAREA') editor.rows = 3;
+    const tools = document.createElement('span'); tools.className = 'detail-field-tools';
+    const saveButton = document.createElement('button'); saveButton.type = 'button'; saveButton.className = 'btn'; saveButton.textContent = '保存';
+    const cancelButton = document.createElement('button'); cancelButton.type = 'button'; cancelButton.className = 'btn'; cancelButton.textContent = '取消';
+    const status = document.createElement('span'); status.setAttribute('role','status');
+    tools.append(saveButton,cancelButton,status); host.replaceChildren(editor,tools); host.classList.add('detail-field-editing');
+    const item = {host,original,saving:false}; active = item;
+    cancelButton.onclick = cancel;
+    async function save() {
+      if (item.saving || active !== item) return;
+      const text = editor.value.trim();
+      if (field === 'labels' && !text) { status.textContent = '请填写名称'; editor.focus(); return; }
+      if (editor.value === value) { cancel(); return; }
+      const body = {id:snapshot.doc.id || snapshot.doc._id};
+      if (multilingual) body[field] = {...snapshot.doc[field], [lang]:field === 'aliases_by_language' ? lines(text) : text};
+      else body[legacy] = field === 'aliases_by_language' ? lines(text) : text;
+      item.saving = true; editor.disabled = saveButton.disabled = cancelButton.disabled = true; status.textContent = '正在保存…';
       try {
-        const url = new URL('/api/kb/nodes/update', location.origin);
-        url.searchParams.set('db', snapshot.database);
-        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const url = new URL('/api/kb/nodes/update',location.origin); url.searchParams.set('db',snapshot.database);
+        const response = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.ok) throw new Error(result.error || result.message || '保存失败，请重试');
-        dialog.close();
-        if (context === snapshot.source) await snapshot.refresh();
-        window.dispatchEvent(new CustomEvent('kb:knowledge-updated', { detail: { id: body.id, node: result.node, db: snapshot.database } }));
-      } catch (error) { status.textContent = error.message || '保存失败，请重试'; }
-      finally {
-        saving = false;
-        event.target.querySelectorAll('button,input,textarea').forEach(element => { element.disabled = false; });
-      }
+        item.saving = false; cancel();
+        if (context === snapshot) await snapshot.refresh();
+        window.dispatchEvent(new CustomEvent('kb:knowledge-updated',{detail:{id:body.id,node:result.node,db:snapshot.database}}));
+      } catch (error) { status.textContent = error.message; }
+      finally { item.saving = false; editor.disabled = saveButton.disabled = cancelButton.disabled = false; }
+    }
+    saveButton.onclick = save;
+    editor.addEventListener('keydown',event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') { event.preventDefault(); cancel(); }
+      if (event.key === 'Enter' && (editor.tagName === 'INPUT' || event.ctrlKey || event.metaKey)) { event.preventDefault(); void save(); }
     });
+    editor.focus(); editor.select();
   }
+  document.addEventListener('dblclick',event => {
+    if (event.target.closest('a,button,input,textarea')) return;
+    const host = event.target.closest('#wikiTopTitle,#wikiTopDesc,#wikiAliases');
+    if (!host) return;
+    const column = event.target.closest('[data-detail-field-language]');
+    begin(host,column?.dataset.detailFieldLanguage);
+  });
   window.kbDetailEditor = {
-    reset() { context = null; const button = byId('btnDetailEditKnowledge'); if (button) button.hidden = true; },
-    show(doc, refresh) {
-      context = { doc, refresh, database: window.getCurrentDbParam() || 'default' };
-      context.source = context;
-      const button = byId('btnDetailEditKnowledge'); if (button) button.hidden = !doc.can_edit;
-    },
-    payload,
+    reset() { cancel(); context = null; },
+    show(doc,refresh) {
+      context = {doc,refresh,database:window.getCurrentDbParam() || 'default'};
+      const button = document.getElementById('btnDetailEditKnowledge'); if (button) button.hidden = true;
+      for (const id of Object.keys(fields)) {
+        const host = document.getElementById(id); if (!host) continue;
+        host.classList.toggle('detail-field-editable',Boolean(doc.can_edit));
+        if (doc.can_edit) host.title = '双击编辑'; else host.removeAttribute('title');
+      }
+    }
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
 })();

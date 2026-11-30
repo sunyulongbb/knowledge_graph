@@ -1975,6 +1975,44 @@
 
           const label = document.createElement("span");
           label.textContent = cls.name || "未命名分类";
+          if (cls.id && doc.can_edit) label.ondblclick = async (event) => {
+            event.stopPropagation();
+            if (tag.querySelector('input')) return;
+            const original = label.textContent;
+            try {
+              const url = new URL('/api/kb/classes', location.origin);
+              url.searchParams.set('db', window.getCurrentDbParam() || 'default');
+              const response = await fetch(url); if (!response.ok) throw new Error('分类加载失败');
+              const data = await response.json();
+              const rows = Array.isArray(data) ? data : data.classes || data.items || [];
+              const row = rows.find(item => item.id === cls.id) || cls;
+              const parseMap = value => { try { return typeof value === 'string' ? JSON.parse(value) : value || {}; } catch { return {}; } };
+              const labels = parseMap(row.labels), descriptions = parseMap(row.descriptions);
+              const form = document.createElement('form'); form.className = 'detail-class-language-editor';
+              const inputs = {};
+              for (const [field, map, fallback] of [['labels',labels,row.name],['descriptions',descriptions,row.description]]) for (const language of ['zh','en']) {
+                const control = document.createElement('input'); control.value = map[language] || (language === 'zh' ? fallback || '' : '');
+                control.placeholder = `${language === 'zh' ? '中文' : 'English'} ${field === 'labels' ? '名称' : '描述'}`; control.setAttribute('aria-label',control.placeholder); inputs[field + language] = control; form.append(control);
+              }
+              const save = document.createElement('button'); save.type = 'submit'; save.textContent = '保存';
+              const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = '取消'; cancel.onclick = () => label.replaceChildren(document.createTextNode(original));
+              const status = document.createElement('span'); status.setAttribute('role','status'); form.append(save,cancel,status); label.replaceChildren(form);
+              form.onsubmit = async e => {
+                e.preventDefault(); save.disabled = cancel.disabled = true;
+                try {
+                  const nextLabels = {...labels,zh:inputs.labelszh.value.trim(),en:inputs.labelsen.value.trim()};
+                  if (!nextLabels.zh && !nextLabels.en) throw new Error('请填写分类名称');
+                  const update = new URL('/api/kb/classes/update',location.origin); update.searchParams.set('db',window.getCurrentDbParam() || 'default');
+                  const result = await fetch(update,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:cls.id,labels:nextLabels,descriptions:{...descriptions,zh:inputs.descriptionszh.value.trim(),en:inputs.descriptionsen.value.trim()}})});
+                  if (!result.ok) throw new Error('保存失败');
+                  label.textContent = Object.values(nextLabels).filter(Boolean).join(' / ');
+                  await window.loadClasses?.();
+                  window.dispatchEvent(new CustomEvent('kb:class-updated',{detail:{id:cls.id,labels:nextLabels}}));
+                } catch (error) { status.textContent = error.message; }
+                finally { save.disabled = cancel.disabled = false; }
+              };
+            } catch (error) { label.textContent = original; label.title = error.message; }
+          };
           tag.appendChild(label);
 
           if (cls.id) {

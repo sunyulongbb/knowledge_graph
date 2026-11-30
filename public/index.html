@@ -3857,7 +3857,6 @@
                     <button id="btnKnowledgeBodyEdit" class="btn" type="button" hidden><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 编辑正文</button>
                   </div>
                   </div>
-                  <p id="knowledgeBodyParallelHint" class="muted" hidden>英文在上，中文在下，按段落顺序对应。请填写时保持中英文段落顺序一致；编辑时先选择语言，再点击“编辑正文”。</p>
                   <div id="wikiView" style="font-size: 14px; line-height: 1.6">
                     加载详情中…
                   </div>
@@ -17837,7 +17836,7 @@
   <script src="/assets/scripts/knowledge-views.js?v=20261112-1"></script>
   <script src="/assets/scripts/account-history.js?v=20261112-view-counts"></script>
   <script src="/assets/scripts/detail-language.js?v=20261130-paragraph-reading"></script>
-  <dialog id="detailKnowledgeEditDialog" class="detail-knowledge-edit-dialog" aria-labelledby="detailKnowledgeEditTitle">
+  <section id="detailKnowledgeEditDialog" class="detail-knowledge-edit-dialog detail-knowledge-edit-inline" aria-labelledby="detailKnowledgeEditTitle" hidden>
     <form id="detailKnowledgeEditForm">
       <h2 id="detailKnowledgeEditTitle">编辑知识</h2>
       <div class="detail-knowledge-edit-columns">
@@ -17857,7 +17856,7 @@
       <p id="detailKnowledgeEditStatus" class="muted" role="status" aria-live="polite"></p>
       <div class="detail-knowledge-edit-actions"><button id="btnDetailEditCancel" class="btn" type="button">取消</button><button class="btn primary" type="submit">保存修改</button></div>
     </form>
-  </dialog>
+  </section>
   <script src="/assets/scripts/detail-editor.js?v=20261129-manual"></script>
   <script src="/assets/scripts/knowledge-inline-editor.js?v=20261130-language-save-fix"></script>
   <script src="/assets/scripts/detail-panel.js?v=20261130-language-save-fix"></script>

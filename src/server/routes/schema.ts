@@ -927,6 +927,8 @@ export async function handleSchemaRoutes(
         } catch {}
         return {
           id: row.id,
+          labels: JSON.parse(row.labels || '{}'),
+          descriptions: JSON.parse(row.descriptions || '{}'),
           name: row.name,
           label: row.name,
           description: row.description,
@@ -1054,6 +1056,18 @@ export async function handleSchemaRoutes(
 
       const updates = [];
       const params = [];
+
+      for (const field of ['labels', 'descriptions']) {
+        if (body[field] === undefined) continue;
+        const map = body[field];
+        if (!map || typeof map !== 'object' || Array.isArray(map) || Object.values(map).some(value => typeof value !== 'string')) {
+          return Response.json({ error: '多语言内容须为语言码和文本的映射' }, { status: 400 });
+        }
+        updates.push(`${field} = ?`);
+        params.push(JSON.stringify(map));
+        const fallback = map.zh?.trim() || map.en?.trim() || Object.values(map).find((value: any) => value.trim());
+        if (fallback) { updates.push(`${field === 'labels' ? 'name' : 'description'} = ?`); params.push(fallback); }
+      }
 
       if (body.name !== undefined) {
         updates.push("name = ?");

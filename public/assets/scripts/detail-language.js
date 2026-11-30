@@ -1,7 +1,7 @@
 (function () {
   const modes = ['zh', 'en', 'bilingual'];
   let mode = 'zh';
-  try { const saved = localStorage.getItem('kb:detail-language'); if (modes.includes(saved)) mode = saved; } catch {}
+  try { const saved = localStorage.getItem('kb:knowledge-body-mode') || localStorage.getItem('kb:detail-language'); if (modes.includes(saved)) mode = saved; } catch {}
   let current = null;
   const parse = value => {
     if (typeof value !== 'string') return value;
@@ -33,19 +33,24 @@
     const link = id === 'wikiTopTitle' ? document.getElementById('wikiTopLink') : null;
     host.replaceChildren();
     host.classList.toggle('detail-language-pair', mode === 'bilingual');
-    const languages = mode === 'bilingual' ? ['zh', 'en'] : [mode];
+    const languages = mode === 'bilingual' ? ['en', 'zh'] : [mode];
     for (const language of languages) {
       const column = document.createElement('span');
+      column.dataset.detailFieldLanguage = language;
       column.className = 'detail-language-value';
       column.lang = language;
-      if (mode === 'bilingual') {
-        const label = document.createElement('small');
-        label.className = 'detail-language-label'; label.textContent = language === 'zh' ? '中文' : 'English';
-        column.appendChild(label);
-      }
       const value = document.createElement('span');
       const content = localized(current, field, language);
       value.textContent = content || (language === 'zh' ? `暂无中文${missing}` : `No English ${field === 'labels' ? 'name' : field === 'descriptions' ? 'description' : 'aliases'}`);
+      if (field === 'aliases_by_language' && content) {
+        value.className = 'detail-alias-chips';
+        value.replaceChildren();
+        const raw = parse(current.aliases_by_language);
+        const languageKeys = language === 'zh' ? ['zh','zh-cn','zh-hans','zh-hant','zh-tw'] : ['en','en-gb','en-us'];
+        const matchingKey = raw && typeof raw === 'object' ? Object.keys(raw).find(key => languageKeys.includes(key.toLowerCase())) : null;
+        const entries = matchingKey ? (Array.isArray(raw[matchingKey]) ? raw[matchingKey] : [raw[matchingKey]]).map(text).filter(Boolean) : [content];
+        entries.forEach(alias => { const chip = document.createElement('span'); chip.className = 'detail-alias-chip'; chip.textContent = alias; value.appendChild(chip); });
+      }
       if (!content) value.className = 'detail-language-missing';
       column.appendChild(value); host.appendChild(column);
     }
@@ -57,6 +62,8 @@
     renderField('wikiTopTitle', 'labels', '名称');
     renderField('wikiTopDesc', 'descriptions', '描述');
     renderField('wikiAliases', 'aliases_by_language', '别名');
+    const tagLabel = document.querySelector('#wikiTags .detail-meta-label');
+    if (tagLabel) tagLabel.textContent = mode === 'en' ? 'Tags' : mode === 'bilingual' ? 'Tags / 标签' : '标签';
     document.querySelectorAll('[data-detail-language]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.detailLanguage === mode));
     });
