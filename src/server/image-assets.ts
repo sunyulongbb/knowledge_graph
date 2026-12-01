@@ -8,7 +8,8 @@ export const imageExtensions = new Set(['jpg','jpeg','png','gif','webp','svg','b
 export async function saveImageAsset(file: File, directory: string, prefix: string) {
   const format = file.name.split('.').pop()?.toLowerCase() || '';
   if (!imageExtensions.has(format)) throw new Error('不支持的图片格式');
-  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error('请选择不超过 20MB 的非空图片');
+  if (!file.size) throw new Error('图片内容为空，请重新复制图片或选择原文件上传');
+  if (file.size > 20 * 1024 * 1024) throw new Error(`图片大小为 ${(file.size / 1024 / 1024).toFixed(1)}MB，超过 20MB 上限，请压缩后重试`);
   const bytes = Buffer.from(await file.arrayBuffer());
   const hash = createHash('sha256').update(bytes).digest('hex');
   await mkdir(directory, { recursive: true });

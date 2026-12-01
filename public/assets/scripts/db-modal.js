@@ -579,6 +579,11 @@
   }
 
   async function showAppLogoSwitcher(options = {}) {
+    const switchRoute = new URL(location.href);
+    if (switchRoute.searchParams.get('app_switcher') !== '1') {
+      switchRoute.searchParams.set('app_switcher', '1');
+      history.pushState(history.state, '', switchRoute);
+    }
     const sourceSpace = options.space || window.getPageSpace(window.kbViewMode || window.getProjectPageRoute().view || 'app_home');
     let dialog = document.getElementById('appLogoSwitcher');
     if (!dialog) {
@@ -587,7 +592,15 @@
       dialog.className = 'app-logo-switcher';
       dialog.setAttribute('aria-label', '切换应用');
       document.body.appendChild(dialog);
-      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener('close', () => {
+        document.documentElement.removeAttribute('data-app-switcher-pending');
+        const route = new URL(location.href);
+        if (route.searchParams.has('app_switcher')) {
+          route.searchParams.delete('app_switcher');
+          history.replaceState(history.state, '', route);
+        }
+      });
+      dialog.addEventListener('cancel', event => event.preventDefault());
     }
     dialog.replaceChildren();
     const close = document.createElement('button');
@@ -597,8 +610,9 @@
     const heading = document.createElement('h2'); heading.textContent = '选择应用';
     const grid = document.createElement('div'); grid.className = 'app-logo-switcher-grid';
     const status = document.createElement('p'); status.setAttribute('role', 'status'); status.textContent = '正在加载…';
-    dialog.append(close, heading, grid, status);
+    dialog.append(grid, status);
     if (!dialog.open) dialog.showModal();
+    document.documentElement.removeAttribute('data-app-switcher-pending');
     try {
       const response = await fetch('/api/kb/list_projects');
       if (!response.ok) throw new Error('加载失败，请关闭后重试');
@@ -647,21 +661,22 @@
         };
         const card = document.createElement('div');
         card.className = 'app-logo-switcher-card';
+        card.dataset.applicationId = db;
         const selectApplication = () => {
           for (const other of grid.querySelectorAll('.app-logo-switcher-card')) {
             other.classList.toggle('is-selected', other === card);
             other.querySelector('.app-logo-switcher-item')?.setAttribute('aria-pressed', String(other === card));
           }
         };
-        button.onclick = selectApplication;
-        card.onclick = event => { if (!event.target.closest('input')) selectApplication(); };
-        card.ondblclick = event => { if (event.target === card) enterApplication(); };
+        button.onclick = enterApplication;
         card.append(button);
         const label = document.createElement('button'); label.type = 'button'; label.textContent = name;
         label.className = 'app-logo-switcher-label';
         label.disabled = !project.editSettings;
-        label.title = project.editSettings ? '点击重命名' : name;
-        label.onclick = () => {
+        label.title = name;
+        label.onclick = () => { if (!dialog.classList.contains('launcher-editing')) enterApplication(); };
+        label.ondblclick = () => {
+          if (!dialog.classList.contains('launcher-editing')) return;
           const input = document.createElement('input'); input.value = project.title || name; input.maxLength = 100;
           input.className = 'app-logo-switcher-input'; label.replaceWith(input); input.focus(); input.select();
           let done = false;
@@ -743,26 +758,8 @@
         grid.appendChild(card);
       }
       status.textContent = grid.children.length ? '' : '暂无可切换的应用';
-      const create = document.createElement('button');
-      create.type = 'button'; create.className = 'app-logo-switcher-item';
-      create.title = '创建应用'; create.setAttribute('aria-label', '创建应用');
-      const plus = document.createElement('span'); plus.className = 'app-logo-switcher-tile';
-      plus.textContent = '＋'; plus.style.fontSize = '36px';
-      const label = document.createElement('span'); label.textContent = '创建应用';
-      create.append(plus, label);
-      create.onclick = async () => {
-        create.disabled = true; status.textContent = '正在创建应用…';
-        try {
-          const response = await fetch('/api/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '新应用' }) });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error || '创建失败');
-          window.dispatchEvent(new CustomEvent('kb-application-updated', { detail: result.project }));
-          void window.loadProjectsToSidebar?.();
-          await showAppLogoSwitcher({ space: sourceSpace });
-        } catch (error) { status.textContent = `创建失败：${error.message}`; }
-        finally { create.disabled = false; }
-      };
-      grid.append(create);
+      window.initializeAppLauncher?.(dialog,grid,status);
+
     } catch (error) { status.textContent = error.message; }
   }
   window.showAppLogoSwitcher = showAppLogoSwitcher;
@@ -1157,4 +1154,12 @@
   initDbParamBootstrap();
   initProjectCreationModal();
   initDbModalStartup();
+  const restoreAppSwitcherRoute = () => {
+    const open = new URL(location.href).searchParams.get('app_switcher') === '1';
+    const dialog = document.getElementById('appLogoSwitcher');
+    if (open && !dialog?.open) void showAppLogoSwitcher();
+    else if (!open && dialog?.open) dialog.close();
+  };
+  window.addEventListener('popstate', restoreAppSwitcherRoute);
+  restoreAppSwitcherRoute();
 })();

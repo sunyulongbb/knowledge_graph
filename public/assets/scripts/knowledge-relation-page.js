@@ -165,20 +165,6 @@ panel.querySelector('.relation-legend').replaceChildren();panel.querySelector('[
   panel.querySelector('[data-retry]').onclick=()=>window.loadKnowledgeRelation(current);
   panel.querySelector('[data-detail]').onclick=()=>{if(selected)window.setViewMode('knowledge_detail',{targetNodeId:selected});};
   panel.querySelector('[data-expand]').onclick=()=>{if(selected)void expandNode(selected);};
-  // Shared entry across the different knowledge card renderers, including appended cards.
-  function addEntries(){
-    document.querySelectorAll('.for-you-card,.app-home-knowledge-card,.home-popular-row,.home-news-card,.app-knowledge-item').forEach(card=>{
-      if(card.querySelector('[data-knowledge-graph],[data-home-card-graph]'))return;
-      const id=card.dataset.knowledgeId||card.dataset.homeNodeId||card.querySelector('[data-explore-node]')?.dataset.exploreNode||card.querySelector('[data-search-node-id]')?.dataset.searchNodeId;
-      if(!id)return;
-      const button=document.createElement('button');button.type='button';button.className='knowledge-graph-entry';button.dataset.knowledgeGraph=id;button.title='查看知识关联关系图';button.setAttribute('aria-label','查看知识关联关系图');button.innerHTML='<i class="fa-solid fa-diagram-project" aria-hidden="true"></i><span>关系图</span>';
-      const placement=card.querySelector('.for-you-card-heading,.for-you-card-meta,.app-home-card-footer,.home-popular-actions,.home-news-card-copy') || (card.classList.contains('app-knowledge-item')?card.querySelector('div'):null) || card;
-      placement.append(button);
-    });
-  }
-  document.addEventListener('click',event=>{const button=event.target.closest('[data-knowledge-graph]');if(button){event.preventDefault();event.stopPropagation();window.openKnowledgeRelation(button.dataset.knowledgeGraph);}},true);
-  new MutationObserver(addEntries).observe(document.getElementById('globalPage'),{childList:true,subtree:true});
-  addEntries();
   window.addEventListener('kb-auth-change',()=>{window.closeKnowledgeRelation();if(window.kbViewMode==='knowledge_graph')void window.loadKnowledgeRelation(current);});
   if(window.kbViewMode==='knowledge_graph')void window.loadKnowledgeRelation();
 })();

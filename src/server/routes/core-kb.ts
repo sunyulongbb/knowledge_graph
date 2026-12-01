@@ -4011,6 +4011,13 @@ export async function handleCoreKbRoutes(
         updates.push("tags = ?");
         params.push(JSON.stringify(taxonomy.tags));
       }
+      if (body.key_points !== undefined) {
+        const points = body.key_points;
+        if (!points || typeof points !== 'object' || Array.isArray(points) || Object.entries(points).some(([lang,items]) => !['zh','en'].includes(lang) || !Array.isArray(items) || items.length > 30 || items.some(item => typeof item !== 'string' || item.length > 2000))) return Response.json({error:'要点格式无效'},{status:400});
+        const existing = db.query(`SELECT data FROM nodes WHERE id = ?${hasProjectScope ? ' AND project_id = ?' : ''}`).get(...(hasProjectScope ? [id,scopedProjectId] : [id])) as any;
+        let data: any = {}; try { data = JSON.parse(existing?.data || '{}'); } catch {}
+        updates.push('data = ?'); params.push(JSON.stringify({...data,key_points:{...data.key_points,...points}}));
+      }
       if (body.mentions !== undefined) {
         let existingData: Record<string, any> = {};
         try {

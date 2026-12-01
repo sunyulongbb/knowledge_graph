@@ -690,8 +690,6 @@
 
       <div class="for-you-card-content"><div class="for-you-card-heading">
         ${picture ? `<button type="button" class="for-you-card-title" title="${escape(title)}" data-home-node-id="${escape(id)}">${escape(title)}</button>` : ""}
-        <span class="for-you-card-stat" title="\u6d4f\u89c8\u91cf"><i class="fa-regular fa-eye" aria-hidden="true"></i><b data-knowledge-views="${escape(id)}">${Number(node.viewCount) || 0}</b></span>
-        <button type="button" class="for-you-card-graph" data-home-card-graph="${escape(id)}" title="\u5173\u7cfb\u56fe" aria-label="\u67e5\u770b ${escape(title)} \u7684\u5173\u7cfb\u56fe"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></button>
       </div>${author || likes !== undefined ? `<div class="for-you-card-meta">${author ? `<span class="for-you-card-author">${escape(author)}</span>` : ''}${likes !== undefined ? `<span class="for-you-card-stat"><i class="fa-regular fa-heart" aria-hidden="true"></i> ${Number(likes) || 0}</span>` : ''}</div>` : ''}</div>
       ${picture ? '' : '</div>'}
     </article>`;

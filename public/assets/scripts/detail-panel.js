@@ -2115,6 +2115,7 @@
       window.kbDetailLanguage?.show(doc);
       window.kbKnowledgeInlineEditor?.prepare(doc);
       window.kbDetailEditor?.show(doc, () => loadNodeDetailInline(nodeId, options));
+      window.kbKeyPoints?.show(doc);
       const wikiTopVideo = document.getElementById("wikiTopVideo");
       let detailCoverSaveQueue = Promise.resolve();
       const uploadVideoWithProgress = (url, form, progressHost) => new Promise((resolve, reject) => {
@@ -3030,12 +3031,39 @@
           };
           try {
             const urls = [];
-            for (const file of files) {
+            for (let file of files) {
+              if (!file.size) throw new Error('剪贴板图片内容为空，请重新复制图片或上传原文件');
+              if (file.size > 20 * 1024 * 1024) {
+                if (/image\/(gif|svg\+xml)/i.test(file.type)) throw new Error('动态图片或矢量图片超过 20MB，请压缩原文件后上传');
+                pasteStatus.textContent = '图片较大，正在自动压缩…';
+                let bitmap;
+                try {
+                  bitmap = await createImageBitmap(file);
+                  const canvas = document.createElement('canvas');
+                  let scale = Math.min(1,4096 / Math.max(bitmap.width,bitmap.height));
+                  let compressed = null;
+                  for (let attempt = 0; attempt < 5; attempt++) {
+                    canvas.width = Math.max(1,Math.round(bitmap.width * scale));
+                    canvas.height = Math.max(1,Math.round(bitmap.height * scale));
+                    const context = canvas.getContext('2d'); if (!context) throw new Error('浏览器无法压缩图片');
+                    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+                    compressed = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',.88));
+                    if (compressed && compressed.size <= 20 * 1024 * 1024) break;
+                    scale *= .75;
+                  }
+                  if (!compressed || compressed.size > 20 * 1024 * 1024) throw new Error('图片压缩失败，请选择较小的图片');
+                  const extension = compressed.type === 'image/webp' ? 'webp' : 'png';
+                  file = new File([compressed],`${file.name.replace(/\.[^.]+$/,'') || 'image'}.${extension}`,{type:compressed.type});
+                  pasteStatus.textContent = `已压缩至 ${(file.size / 1024 / 1024).toFixed(1)}MB，正在上传…`;
+                } catch (error) { throw new Error(error.message || '图片无法自动压缩，请上传较小的图片'); }
+                finally { bitmap?.close(); }
+              }
               const form = new FormData();
               form.append('file', file, file.name?.includes('.') ? file.name : 'pasted-image.' + (file.type.split('/')[1]?.replace('jpeg','jpg') || 'png'));
               const response = await fetch(scoped('/api/kb/upload-image'), {method:'POST',body:form});
-              if (!response.ok) throw new Error(await response.text() || '图片上传失败');
-              const data = await response.json(); if (!data.url) throw new Error('未返回图片地址');
+              const data = await response.json().catch(() => ({}));
+              if (!response.ok || data.ok === false) throw new Error(data.errors?.map(item => item.error).filter(Boolean).join('；') || data.error || '图片上传失败');
+              if (!data.url) throw new Error('未返回图片地址');
               urls.push(data.url);
             }
             const response = await fetch(scoped('/api/kb/nodes/update'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(doc?._id || doc?.id || fullId).replace(/^entity\//,''),images:[...(Array.isArray(doc.images) ? doc.images : normalizeMediaStringList(doc.images)),...urls],image_metadata:[...imageMetadata,...urls.map((url,index)=>({url,title:'',description:''}))]})});

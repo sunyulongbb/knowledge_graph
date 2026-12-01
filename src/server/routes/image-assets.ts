@@ -29,7 +29,7 @@ export async function handleImageAssets(req: Request, url: URL, store: Enterpris
         const key = `${owner}_${asset.hash}`;
         const rows = await store.query(database, `UPSERT { _key: @key } INSERT MERGE(@asset, { _key: @key, owner: @owner, source: @source, description: @description, tags: @tags, createdAt: DATE_ISO8601(DATE_NOW()) }) UPDATE {} IN image_assets RETURN MERGE(NEW, { duplicate: OLD != null })`, { key, owner, asset, source: String(form.get('source') || file.name).slice(0,2000), description: String(form.get('description') || '').slice(0,5000), tags: String(form.get('tags') || '').split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0,50) });
         items.push(rows[0]);
-      } catch (error) { errors.push({ name: file.name, error: String(error) }); }
+      } catch (error) { errors.push({ name: file.name, error: error instanceof Error ? error.message : String(error) }); }
     }
     return Response.json({ ok: !errors.length, ...items[0], items, errors }, { status: items.length ? 200 : 400 });
   }

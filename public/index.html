@@ -4,6 +4,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    if (new URLSearchParams(location.search).get('app_switcher') === '1') {
+      document.documentElement.setAttribute('data-app-switcher-pending', '');
+    }
+  </script>
+  <style>
+    html[data-app-switcher-pending] body > :not(#appLogoSwitcher) { visibility: hidden !important; }
+  </style>
   <title>知识库</title>
   <script src="/assets/scripts/application-scope.js?v=20261120-topics"></script>
 
@@ -17862,6 +17870,7 @@
   </section>
   <script src="/assets/scripts/detail-editor.js?v=20261129-manual"></script>
   <script src="/assets/scripts/knowledge-inline-editor.js?v=20261130-language-save-fix"></script>
+  <script src="/assets/scripts/knowledge-key-points.js"></script>
   <script src="/assets/scripts/detail-panel.js?v=20261130-language-save-fix"></script>
   <script src="/assets/scripts/graph-classification.js?v=20261012"></script>
   <script src="/assets/scripts/graph-details.js?v=20261012-classification"></script>
@@ -17886,6 +17895,7 @@
   <script src="/assets/scripts/user-profile.js?v=20261110-api-errors"></script>
   <script src="/assets/scripts/sidebar-panel.js?v=20261112-logo-click-double"></script>
   <script src="/assets/scripts/auth-panel.js?v=20261113-profile-logout"></script>
+  <script src="/assets/scripts/app-launcher.js"></script>
   <script src="/assets/scripts/db-modal.js?v=20261116-remove-app"></script>
   <script>
     // The initial hash route is handled before these dependent sidebar scripts

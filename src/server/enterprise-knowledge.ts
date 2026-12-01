@@ -298,6 +298,11 @@ export class EnterpriseKnowledgeStore {
     for (const key of ['link', 'pdf']) {
       if (input[key] !== undefined) row[key] = input[key];
     }
+    if (input.key_points !== undefined) {
+      const points = input.key_points;
+      if (!points || typeof points !== 'object' || Array.isArray(points) || Object.entries(points).some(([lang,items]) => !['zh','en'].includes(lang) || !Array.isArray(items) || items.length > 30 || items.some(item => typeof item !== 'string' || item.length > 2000))) throw new KnowledgeStoreError('要点格式无效，每种语言最多 30 条，每条最多 2000 字');
+      row.key_points = {...previous?.key_points,...points};
+    }
     if (input.wiki_md !== undefined || input.wiki_md_by_language !== undefined) {
       const texts = knowledgeTexts(previous || {});
       if (input.wiki_base !== undefined) {
