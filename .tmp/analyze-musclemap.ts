@@ -1,0 +1,1 @@
+﻿const names=new Set();let count=0;for(const f of new Bun.Glob('*.json').scanSync('data/catalogue/exercises')){const r=await Bun.file('data/catalogue/exercises/'+f).json();if(r.muscleMap){count++;Object.keys(r.muscleMap.weights||{}).forEach(x=>names.add(x));}}console.log(JSON.stringify({count,names:[...names]}));

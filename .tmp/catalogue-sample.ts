@@ -1,0 +1,1 @@
+﻿const z=await Bun.file('data/catalogue/i18n/zh.json').json();let n=0;for(const f of new Bun.Glob('*.json').scanSync('data/catalogue/exercises')){const r=await Bun.file('data/catalogue/exercises/'+f).json();if(!r.bodyPart||!z[r.id]?.name){console.log(JSON.stringify(r).slice(0,1100));if(++n===3)break;}}

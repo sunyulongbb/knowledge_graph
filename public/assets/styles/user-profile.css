@@ -47,3 +47,73 @@ body.home-profile-active #userProfilePanel { padding:28px clamp(18px,3vw,44px) 4
 #userProfilePanel .account-application-copy { padding:0; }
 #userProfilePanel .account-application-logo img { padding:0; }
 #userProfilePanel .account-application-tile > i { top:18px; right:16px; bottom:auto; }
+
+/* Personal dashboard: segmented navigation, flat metrics and activity panels. */
+body.home-profile-active #userProfilePanel{padding:22px clamp(16px,3vw,40px) 40px;background:var(--bg,var(--surface-1))}
+#userProfilePanel>.user-management-page__header,#accountSummary,#accountRecords{max-width:1080px}
+#userProfilePanel>.user-management-page__header{margin-bottom:18px}
+#userProfilePanel>.user-management-page__header h2{font-size:22px;font-weight:650}
+#accountSummary{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+#userProfilePanel .account-profile-overview{padding:0;border:0;border-radius:15px;gap:0;background:var(--surface-0);overflow:hidden}
+#userProfilePanel .account-profile-overview .account-identity{padding:18px 20px;border-bottom:1px solid var(--border);gap:12px}
+#userProfilePanel .account-profile-overview .account-avatar{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:20px}
+#userProfilePanel .account-profile-overview .account-identity h2{font-size:18px;margin:0}
+#userProfilePanel .account-profile-overview .account-identity p{margin:3px 0 0;font-size:12px}
+#userProfilePanel .account-profile-overview .account-statistics{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+#userProfilePanel .account-profile-overview .account-stat{display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:center;gap:4px;text-align:left;padding:14px 20px;border-radius:0;border:0;border-right:1px solid var(--border);background:transparent;transition:background .15s}
+#userProfilePanel .account-profile-overview .account-stat:last-child{border-right:0}
+#userProfilePanel .account-profile-overview .account-stat:hover{background:var(--surface-1)}
+#userProfilePanel .account-profile-overview .account-stat strong{font-size:25px;line-height:1.2;font-weight:650;letter-spacing:-.04em}
+#userProfilePanel .account-profile-overview .account-stat span{font-size:12px;margin:0;color:var(--muted)}
+#userProfilePanel .account-contribution{border:0;border-radius:15px;background:var(--surface-0);padding:4px 0}
+#userProfilePanel .account-contribution-head{padding:14px 18px;min-height:0}
+#userProfilePanel .account-contribution-head h3{font-size:16px;font-weight:600}
+#userProfilePanel .account-contribution-head>span{font-size:12px;color:var(--muted)}
+#userProfilePanel .account-contribution-scroll{padding:8px 18px 16px}
+#userProfilePanel .account-contribution-foot{font-size:12px;margin-top:12px}
+#accountRecords{padding:14px 16px 18px;border:0;border-radius:15px;background:var(--surface-0)}
+#userProfilePanel .account-tabs.system-management-tabs{padding:3px;margin:0 0 16px;gap:3px;border:0;border-radius:10px;background:var(--surface-1);overflow-x:auto}
+#userProfilePanel .account-tabs button{flex:1 0 auto;min-width:100px;padding:8px 12px;border-radius:7px;font-size:13px;color:var(--muted);text-align:center;transition:background .18s,color .18s}
+#userProfilePanel .account-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--fg) 13%,var(--surface-1));color:var(--fg);box-shadow:0 1px 3px #00000010}
+#userProfilePanel .account-tabs span{font-size:11px;background:transparent;padding:0;margin-left:6px;opacity:.7}
+#userProfilePanel .account-record-hint{font-size:12px;margin:0 2px 14px}
+#userProfilePanel .account-activity{border:0;background:transparent;border-radius:9px}
+#userProfilePanel .account-record{padding:13px 4px;border-bottom:1px solid var(--border);gap:16px}
+#userProfilePanel .account-record:last-child{border-bottom:0}
+#userProfilePanel .account-record strong{font-size:14px;font-weight:550}
+#userProfilePanel .account-record small{display:block;font-size:12px;margin-top:5px;color:var(--muted)}
+#userProfilePanel .account-record .btn{font-size:12px;border-radius:7px;padding:6px 10px}
+#userProfilePanel .account-activity.is-application-wall{gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#userProfilePanel .account-application-tile{border:0;border-radius:12px;background:var(--surface-1);padding:16px;min-height:160px;box-shadow:none}
+#userProfilePanel .account-application-tile:hover{background:color-mix(in srgb,var(--accent) 5%,var(--surface-1));box-shadow:none}
+@media(max-width:700px){#userProfilePanel .account-profile-overview .account-statistics{grid-template-columns:repeat(3,minmax(0,1fr))}#userProfilePanel .account-profile-overview .account-stat{padding:12px 14px;border-bottom:1px solid var(--border)}#userProfilePanel .account-profile-overview .account-stat strong{font-size:22px}#userProfilePanel .account-tabs button{min-width:85px;font-size:12px}#accountRecords{padding:12px}#userProfilePanel .account-record{padding:12px 2px}}
+@media(prefers-reduced-motion:reduce){#userProfilePanel .account-tabs button,#userProfilePanel .account-stat{transition:none}}
+
+#accountCharts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:12px;max-width:1080px;margin:0 auto 12px}.profile-chart-panel{min-width:0;padding:18px 20px;border-radius:15px;background:var(--surface-0)}.profile-chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.profile-chart-heading h3{font-size:14px;font-weight:600;margin:0}.profile-chart-heading h3 small{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}.profile-chart-ranges{display:flex;gap:3px;padding:3px;border-radius:8px;background:var(--surface-1)}.profile-chart-ranges button{border:0;padding:5px 9px;border-radius:6px;color:var(--muted);background:transparent;font:inherit;font-size:11px;cursor:pointer}.profile-chart-ranges button[aria-pressed=true]{color:var(--fg);background:color-mix(in srgb,var(--fg) 13%,var(--surface-1))}.profile-chart-metrics{display:flex;gap:28px;margin:18px 0 4px}.profile-chart-metrics span{font-size:11px;color:var(--muted)}.profile-chart-metrics strong{display:block;margin-top:4px;color:var(--fg);font-size:23px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}.profile-chart-panel svg{width:100%;height:auto;display:block;overflow:visible}.profile-chart-grid line{stroke:var(--border);stroke-width:1}.profile-chart-grid text,.profile-chart-labels text{fill:var(--muted);font-size:11px}.profile-chart-area{fill:color-mix(in srgb,var(--accent) 12%,transparent)}.profile-chart-line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.profile-chart-dot{fill:var(--accent);stroke:var(--surface-0);stroke-width:1}.profile-chart-dot:hover{r:5}.profile-chart-note{font-size:11px;color:var(--muted);margin:12px 0 0;line-height:1.7}.profile-distribution{display:flex;flex-direction:column;gap:18px;margin:24px 0}.profile-distribution button{display:grid;grid-template-columns:1fr auto;gap:7px;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-size:13px;padding:0;cursor:pointer}.profile-distribution strong{font-variant-numeric:tabular-nums;font-weight:550}.profile-distribution i{grid-column:1/-1;height:7px;background:var(--surface-1);border-radius:6px;overflow:hidden}.profile-distribution b{display:block;height:100%;border-radius:6px;background:var(--accent)}.profile-distribution button:nth-child(2) b{opacity:.8}.profile-distribution button:nth-child(3) b{opacity:.6}.profile-distribution button:nth-child(4) b{opacity:.4}@media(max-width:800px){#accountCharts{grid-template-columns:1fr}.profile-chart-panel{padding:16px}.profile-distribution{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}@media(max-width:450px){.profile-chart-metrics{gap:22px}.profile-chart-heading{gap:10px}.profile-chart-ranges{width:100%}.profile-chart-ranges button{flex:1}}
+
+#userProfilePanel>.user-management-page__header{max-width:none;width:100%;justify-content:flex-end;margin:0 0 12px}
+#userProfilePanel #accountSummary,#userProfilePanel #accountRecords,#userProfilePanel #accountCharts{max-width:none;width:100%;box-sizing:border-box}
+
+#userProfilePanel>.user-management-page__header:empty{display:none}
+#userProfilePanel .account-profile-overview .account-identity{display:flex;flex-wrap:wrap;align-items:center}
+#userProfilePanel .account-identity>.account-header-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+#userProfilePanel .account-identity>.account-header-actions button{font-size:12px;padding:7px 12px;border-radius:8px}
+@media(max-width:480px){#userProfilePanel .account-identity>.account-header-actions{gap:5px}#userProfilePanel .account-identity>.account-header-actions button{padding:6px 8px;font-size:11px}}
+
+#userProfilePanel>#accountTabs{max-width:none;width:100%;box-sizing:border-box;margin:0 0 16px;flex-shrink:0}
+#userProfilePanel #accountSummary[hidden],#userProfilePanel #accountCharts[hidden],#userProfilePanel #accountRecords[hidden]{display:none!important}
+
+#userProfilePanel #accountFixedProfile{width:100%;box-sizing:border-box;margin:0 0 14px;flex-shrink:0}
+#userProfilePanel #accountFixedProfile .account-statistics{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:850px){#userProfilePanel #accountFixedProfile .account-statistics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#userProfilePanel .account-contribution-chart{width:max-content;min-width:0;max-width:none;margin-inline:auto}
+
+#userProfilePanel .account-contribution-chart{--activity-cell:15px;--activity-gap:4px}
+#userProfilePanel .account-contribution-grid{grid-template-columns:repeat(53,var(--activity-cell));grid-template-rows:repeat(7,var(--activity-cell));gap:var(--activity-gap)}
+#userProfilePanel .account-contribution-grid i{width:var(--activity-cell);height:var(--activity-cell);border-radius:3px}
+#userProfilePanel .account-contribution-months{height:24px;margin-left:44px;grid-template-columns:repeat(53,var(--activity-cell));column-gap:var(--activity-gap);font-size:11px}
+#userProfilePanel .account-contribution-weekdays{width:36px;flex-basis:36px;height:auto;grid-template-rows:repeat(7,var(--activity-cell));row-gap:var(--activity-gap);font-size:10px}
+#userProfilePanel .account-contribution-body{gap:8px}
+#userProfilePanel .account-contribution-scroll{padding-block:14px 22px}
+#userProfilePanel .account-contribution-legend i{width:13px;height:13px;border-radius:3px}

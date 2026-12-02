@@ -37,4 +37,5 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 uploads
 
 # Local database recovery copies contain user data
-/data/recovery/
+data
+

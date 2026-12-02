@@ -123,6 +123,27 @@
     const template = document.createElement('template'); template.innerHTML = clean(html);
     const blocks = [];
     const collect = node => {
+      // A list is a container: pair each instruction rather than pairing two
+      // entire lists whose individual steps may have different lengths.
+      if (node.nodeType === 1 && ['UL','OL'].includes(node.tagName)) {
+        Array.from(node.children).forEach((item,index) => {
+          if (item.tagName !== 'LI') return;
+          const list = node.cloneNode(false);
+          if (node.tagName === 'OL') list.setAttribute('start',String(Number(item.getAttribute('value')) || (Number(node.getAttribute('start')) || 1) + index));
+          list.appendChild(item.cloneNode(true));
+          if (item.textContent.trim() || item.querySelector('img,video,audio')) blocks.push(list);
+        });
+        return;
+      }
+      // Rich-text pastes sometimes encode paragraph breaks as two BRs inside
+      // one P. Normalize those only for comparison; leave stored HTML intact.
+      if (node.nodeType === 1 && node.tagName === 'P' && /<br\s*\/?>(?:\s|&nbsp;)*<br\s*\/?>/i.test(node.innerHTML)) {
+        node.innerHTML.split(/<br\s*\/?>(?:\s|&nbsp;)*<br\s*\/?>/i).forEach(html => {
+          const paragraph = document.createElement('p'); paragraph.innerHTML = html;
+          if (paragraph.textContent.trim() || paragraph.querySelector('img,video,audio')) blocks.push(paragraph);
+        });
+        return;
+      }
       if (node.nodeType === 1 && ['DIV','SECTION','ARTICLE','MAIN'].includes(node.tagName) && Array.from(node.children).some(child => /^(P|DIV|SECTION|H[1-6]|UL|OL|TABLE|FIGURE|BLOCKQUOTE|PRE)$/.test(child.tagName))) {
         Array.from(node.childNodes).forEach(collect); return;
       }
