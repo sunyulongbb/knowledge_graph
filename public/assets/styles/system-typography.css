@@ -1,0 +1,31 @@
+﻿/* System UI: Source Han / Noto Sans, with locally installed font fallbacks. */
+@font-face{font-family:"Knowledge UI Sans";src:local("Noto Sans TC"),local("Source Han Sans TC"),local("思源黑體"),local("Noto Sans SC"),local("NotoSansSC-VF"),local("Source Han Sans SC"),local("思源黑体");font-style:normal;font-weight:100 900;font-display:swap}
+:root{--system-ui-font:"Knowledge UI Sans","Noto Sans TC","Noto Sans SC","Source Han Sans TC","Source Han Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--enterprise-font:var(--system-ui-font);--dhx-font-family:var(--system-ui-font)}
+html body{font-family:var(--system-ui-font);font-kerning:normal;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+body :is(button,input,textarea,select,optgroup,option){font-family:var(--system-ui-font)}
+body :is(.home-discovery-brand strong,.home-top-categories,.home-discovery-nav,.home-discovery-sidebar,.home-top-category-dropdown,.account-tabs,.app-logo-switcher-label,.for-you-card,.explore-tile-caption,.application-card,.user-management-page__header,.detail-related-heading,.detail-related-group-heading,.detail-related-item){font-family:var(--system-ui-font)}
+body :is(.dhx_widget,.dhx_grid,.dhx_tree){--dhx-font-family:var(--system-ui-font);font-family:var(--system-ui-font)}
+body :is(pre,code,kbd,samp){font-family:ui-monospace,Consolas,"Liberation Mono",monospace}
+
+/* Stronger reading weight without making every label bold. */
+html body{font-weight:450}
+body :is(button,input,textarea,select,option){font-weight:500}
+body :is(.home-discovery-nav,.home-top-categories,.home-discovery-sidebar,.account-tabs,.app-logo-switcher-label,.explore-tile-caption,.for-you-card){font-weight:500}
+body :is(.home-discovery-brand strong,.home-top-category-heading,.user-management-page__header h2){font-weight:650}
+body :is(.home-top-category-dropdown button,.account-record small,.account-record-hint,.profile-chart-note,.explore-tile-caption small,.for-you-card-meta){font-weight:500}
+#detailPanel #wikiView{font-weight:500}
+#detailPanel #wikiView :is(.knowledge-body-paragraph-en,.knowledge-body-paragraph-zh){font-weight:500}
+#detailPanel #wikiView :is(h1,h2,h3,h4,h5,h6),#detailPanel #wikiView :is(strong,b){font-weight:700}
+#detailPanel #wikiTopDesc,#detailPanel #wikiTopDesc .detail-language-value{font-weight:500}
+#detailPanel .knowledge-key-points .key-points-body{font-weight:500}
+
+/* Give Song-style knowledge text a stronger reading weight. */
+#detailPanel #wikiView{font-weight:600}
+#detailPanel #wikiView :is(p,li,blockquote,td,th,.knowledge-body-paragraph-en,.knowledge-body-paragraph-zh){font-weight:600}
+#detailPanel #wikiView :is(h1,h2,h3,h4,h5,h6,strong,b){font-weight:700}
+#detailPanel #wikiTopDesc,#detailPanel #wikiTopDesc .detail-language-value{font-weight:600}
+#detailPanel .knowledge-key-points .key-points-body,#detailPanel .knowledge-key-points .key-points-body li{font-weight:600}
+
+/* System Song fallbacks often only expose Regular and Bold. */
+#detailPanel #wikiView,#detailPanel #wikiView :is(p,li,blockquote,td,th,.knowledge-body-paragraph-en,.knowledge-body-paragraph-zh){font-weight:700;font-synthesis:weight}
+#detailPanel #wikiTopDesc,#detailPanel #wikiTopDesc .detail-language-value,#detailPanel .knowledge-key-points .key-points-body,#detailPanel .knowledge-key-points .key-points-body li{font-weight:700;font-synthesis:weight}

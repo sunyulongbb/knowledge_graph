@@ -132,3 +132,30 @@
 #wikiView .knowledge-body-paragraph-pair>.knowledge-body-paragraph-en,#wikiView .knowledge-body-paragraph-pair>.knowledge-body-paragraph-zh{min-width:0;margin:0;line-height:1.8}
 #wikiView .knowledge-body-paragraph-pair>:only-child{margin:0}
 #wikiView .knowledge-body-paragraph-pair p,#wikiView .knowledge-body-paragraph-pair ul,#wikiView .knowledge-body-paragraph-pair ol{margin-top:0;margin-bottom:0}
+
+/* Literary reading typography, using locally available Song / Mincho faces. */
+.detail-inner{--detail-reading-font:"Noto Serif SC","Source Han Serif SC","思源宋体 CN","Noto Serif TC","Source Han Serif TC","Songti SC","STSong","SimSun","PMingLiU",serif;--detail-english-font:"Knowledge Latin",Georgia,"Times New Roman",serif}
+#detailPanel #wikiView{--wiki-reading-font:var(--detail-reading-font);font-family:var(--detail-reading-font);font-size:18px!important;line-height:1.95!important;letter-spacing:.025em;font-kerning:normal;font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#detailPanel #wikiView :is(h1,h2,h3,h4,h5,h6){font-family:var(--detail-reading-font);font-weight:700;line-height:1.5;letter-spacing:.015em}
+#detailPanel #wikiView h1{font-size:1.8em}#detailPanel #wikiView h2{font-size:1.45em}#detailPanel #wikiView h3{font-size:1.2em}
+#detailPanel #wikiView p{margin:0 0 1.1em}
+#detailPanel #wikiView .knowledge-body-paragraph-en{font-family:var(--detail-english-font);font-size:18px;line-height:1.8;letter-spacing:0}
+#detailPanel #wikiView .knowledge-body-paragraph-zh{font-family:var(--detail-reading-font);font-size:18px;line-height:1.95;letter-spacing:.025em}
+#detailPanel #wikiView .knowledge-body-paragraph-pair{gap:10px;margin-bottom:24px;padding-bottom:20px}
+#detailPanel #wikiTopTitle{font-family:var(--detail-reading-font);font-size:26px!important;font-weight:700;line-height:1.5;letter-spacing:.015em}
+#detailPanel #wikiTopTitle.detail-language-pair>.detail-language-value[lang=en]{font-family:var(--detail-english-font);font-size:28px;letter-spacing:-.015em}
+#detailPanel #wikiTopTitle.detail-language-pair>.detail-language-value[lang=zh]{font-family:var(--detail-reading-font);font-size:22px;font-weight:600;letter-spacing:.025em}
+#detailPanel #wikiTopDesc{font-family:var(--detail-reading-font);font-size:16px;line-height:1.85}
+#detailPanel #wikiTopDesc .detail-language-value[lang=en]{font-family:var(--detail-english-font);font-size:16px}
+#detailPanel #wikiTopDesc .detail-language-value[lang=zh]{font-size:16px}
+#detailPanel .knowledge-key-points .key-points-body{font-family:var(--detail-reading-font);font-size:17px;line-height:1.9}
+#detailPanel .knowledge-key-points .key-points-body [lang=en]{font-family:var(--detail-english-font)}
+#detailPanel #wikiView :is(pre,code){font-family:ui-monospace,Consolas,monospace;letter-spacing:0}
+#detailPanel #wikiView :is(button,input,select,textarea),#detailPanel .key-points-body :is(button,textarea){font-family:system-ui,"Microsoft YaHei",sans-serif}
+@media(max-width:600px){#detailPanel #wikiView{font-size:17px!important;line-height:1.9!important}#detailPanel #wikiView .knowledge-body-paragraph-en,#detailPanel #wikiView .knowledge-body-paragraph-zh{font-size:17px}#detailPanel #wikiTopTitle{font-size:23px!important}#detailPanel #wikiTopTitle.detail-language-pair>.detail-language-value[lang=en]{font-size:24px}#detailPanel #wikiTopTitle.detail-language-pair>.detail-language-value[lang=zh]{font-size:20px}}
+
+/* Reading paragraphs: first-line indentation without altering stored content. */
+#detailPanel #wikiView p{text-indent:2em}
+#detailPanel #wikiView :is(li,td,th,blockquote,pre) p{text-indent:0}
+#detailPanel #wikiView p:has(>img:only-child),#detailPanel #wikiView p:has(>video:only-child){text-indent:0}
+#detailPanel #wikiView .knowledge-body-paragraph-pair{border:0;margin-bottom:22px;padding-bottom:0}

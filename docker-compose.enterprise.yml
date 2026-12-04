@@ -34,8 +34,8 @@ services:
     ports:
       - "8529:8529"
     volumes:
-      - arangodb_data:/var/lib/arangodb3
-      - arangodb_apps_data:/var/lib/arangodb3-apps
+      - E:/docker-data/knowledge_graph_arangodb_data:/var/lib/arangodb3
+      - E:/docker-data/knowledge_graph_arangodb_apps_data:/var/lib/arangodb3-apps
     healthcheck:
       test:
         [
@@ -53,11 +53,11 @@ services:
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      ES_JAVA_OPTS: -Xms2g -Xmx2g
     ports:
       - "9200:9200"
     volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
+      - E:/data:/usr/share/elasticsearch/data
     healthcheck:
       test:
         [
@@ -70,7 +70,4 @@ services:
       start_period: 60s
     restart: unless-stopped
 
-volumes:
-  arangodb_data:
-  arangodb_apps_data:
-  elasticsearch_data:
+
