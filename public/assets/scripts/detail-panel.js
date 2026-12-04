@@ -532,6 +532,12 @@
     slides.className = "detail-carousel-slides";
 
     const captionHost=document.createElement('div');captionHost.className='detail-image-caption-host';
+    const heroCopy=document.createElement('div');heroCopy.className='detail-image-hero-copy';
+    const heroTitle=document.createElement('h3');heroTitle.className='detail-image-hero-title';
+    const heroMeta=document.createElement('span');heroMeta.className='detail-image-hero-meta';
+    heroMeta.textContent=`图片资料 · 1 / ${entries.length}`;
+    const defaultTitle=document.getElementById('wikiTopTitle')?.textContent.trim() || '图片资料';
+    heroTitle.textContent=options.imageMetadata?.find(item=>item.url===entries[0].url)?.title || defaultTitle;
     const captions=[];
     entries.forEach((entry, index) => {
       const slide = document.createElement("div");
@@ -626,19 +632,25 @@
     const slideCount = entries.length;
 
     function updateTransform() {
-      const image = slides.children[currentIndex]?.querySelector('img');
-      if (image?.naturalWidth > 0 && image?.naturalHeight > 0) carousel.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
-      const offset = currentIndex * carousel.clientWidth;
-      slides.style.transform = `translate3d(-${offset}px, 0, 0)`;
+      slides.style.transform = '';
+      Array.from(slides.children).forEach((slide,index)=>{
+        slide.classList.toggle('is-current',index===currentIndex);
+        slide.setAttribute('aria-hidden',String(index!==currentIndex));
+        slide.inert=index!==currentIndex;
+      });
     }
 
     function goToSlide(index) {
       if (index < 0) index = slideCount - 1;
       if (index >= slideCount) index = 0;
       currentIndex = index;
+      heroMeta.textContent=`图片资料 · ${index+1} / ${entries.length}`;
+      heroTitle.textContent=options.imageMetadata?.find(item=>item.url===entries[index].url)?.title || defaultTitle;
       captions.forEach((caption,i)=>{caption.hidden=i!==index||(!caption.textContent.trim()&&!caption.querySelector('textarea'));});captionHost.hidden=captions[index].hidden;
       updateTransform();
       thumbnails.querySelectorAll('.detail-image-thumbnail-select').forEach((button, i) => button.setAttribute('aria-pressed', String(i === currentIndex)));
+      const activeThumbnail=thumbnails.children[currentIndex];
+      if(activeThumbnail)thumbnails.scrollTo({left:Math.max(0,activeThumbnail.offsetLeft-thumbnails.offsetLeft-(thumbnails.clientWidth-activeThumbnail.clientWidth)/2),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
       const dots = carousel.querySelectorAll(".detail-carousel-dot");
       dots.forEach((dot, i) =>
         dot.classList.toggle("active", i === currentIndex),
@@ -687,7 +699,9 @@
     }
 
     captionHost.hidden=captions[0]?.hidden!==false;
-    topMedia.append(carousel, captionHost, thumbnails, sortStatus);
+    const hero=document.createElement('div');hero.className='detail-image-hero';
+    heroCopy.append(heroTitle,captionHost,thumbnails,sortStatus);
+    hero.append(carousel,heroCopy);topMedia.append(hero);
     topMedia.style.display = "";
     requestAnimationFrame(() => updateTransform());
     syncDetailTopMediaStage();
@@ -2116,6 +2130,11 @@
       window.kbKnowledgeInlineEditor?.prepare(doc);
       window.kbDetailEditor?.show(doc, () => loadNodeDetailInline(nodeId, options));
       window.kbKeyPoints?.show(doc);
+      const pinButton=document.getElementById('btnPinKnowledge');
+      if(pinButton){pinButton.hidden=!doc.can_manage;pinButton.textContent=doc.is_pinned?'取消置顶':'置顶';pinButton.onclick=async()=>{
+        pinButton.disabled=true;
+        try{const url=new URL('/api/kb/knowledge-pins',location.origin);url.searchParams.set('db',window.getCurrentDbParam()||'default');const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:doc.id||doc._id,pinned:!doc.is_pinned})});const result=await response.json();if(!response.ok)throw new Error(result.error||'置顶失败');doc.is_pinned=!doc.is_pinned;pinButton.textContent=doc.is_pinned?'取消置顶':'置顶';window.dispatchEvent(new CustomEvent('kb:knowledge-pins-updated'));}catch(error){alert(error.message);}finally{pinButton.disabled=false;}
+      };}
       const wikiTopVideo = document.getElementById("wikiTopVideo");
       let detailCoverSaveQueue = Promise.resolve();
       const uploadVideoWithProgress = (url, form, progressHost) => new Promise((resolve, reject) => {

@@ -159,3 +159,77 @@
 #detailPanel #wikiView :is(li,td,th,blockquote,pre) p{text-indent:0}
 #detailPanel #wikiView p:has(>img:only-child),#detailPanel #wikiView p:has(>video:only-child){text-indent:0}
 #detailPanel #wikiView .knowledge-body-paragraph-pair{border:0;margin-bottom:22px;padding-bottom:0}
+
+/* Cinematic image banner: copy and thumbnail rail on the left, image on the right. */
+#detailPanel #wikiTopMedia .detail-image-hero{position:relative;isolation:isolate;background:#080a0d;color:#fff;min-height:360px;height:clamp(340px,32vw,480px);overflow:hidden;border-radius:10px}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-container{position:absolute;inset:0 0 0 auto;width:70%;height:100%!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0;background:transparent}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slides{height:100%}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide{height:100%;min-width:100%;position:relative}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide img{width:100%;height:100%!important;max-height:none;object-fit:contain;background:transparent}
+#detailPanel #wikiTopMedia .detail-image-hero:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(90deg,#080a0d 0%,#080a0d 28%,#080a0de6 38%,#080a0d55 58%,transparent 80%)}
+#detailPanel #wikiTopMedia .detail-image-hero-copy{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;width:48%;height:100%;box-sizing:border-box;padding:32px;pointer-events:none}
+#detailPanel #wikiTopMedia .detail-image-hero-copy :is(button,input,textarea){pointer-events:auto}
+#detailPanel #wikiTopMedia .detail-image-hero-title{font-family:var(--system-ui-font,system-ui);color:#fff;font-size:clamp(22px,2.6vw,38px);font-weight:550;line-height:1.4;margin:0 0 18px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#detailPanel #wikiTopMedia .detail-image-caption-host{color:#c2c5cb;max-height:120px;overflow:auto;margin:0 0 18px;pointer-events:auto;font-size:14px;line-height:1.7}
+#detailPanel #wikiTopMedia .detail-image-caption{padding:0;border:0;background:transparent;color:inherit}
+#detailPanel #wikiTopMedia .detail-image-caption>h4{display:none}
+#detailPanel #wikiTopMedia .detail-image-caption p{color:inherit;margin:0}
+#detailPanel #wikiTopMedia .detail-image-thumbnails{display:flex;gap:8px;margin:8px 0 0;padding:4px 2px;overflow-x:auto;max-width:100%;pointer-events:auto;scrollbar-width:none;background:none;border:0;flex-shrink:0}
+#detailPanel #wikiTopMedia .detail-image-thumbnail{flex:0 0 64px;width:64px}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select{width:64px;height:42px;padding:0;border:2px solid transparent;opacity:.6;border-radius:4px;overflow:hidden;background:#161b22;transition:opacity .2s,border-color .2s}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select[aria-pressed=true]{opacity:1;border-color:#fff}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select img{width:100%;height:100%;object-fit:cover}
+#detailPanel #wikiTopMedia .detail-image-hero :is(.detail-carousel-dots,.detail-carousel-prev,.detail-carousel-next){display:none}
+@media(max-width:700px){#detailPanel #wikiTopMedia .detail-image-hero{height:auto;min-height:0;padding-top:58%}#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-container{inset:0 0 auto;width:100%;height:auto!important;aspect-ratio:16/9!important}#detailPanel #wikiTopMedia .detail-image-hero:after{background:linear-gradient(0deg,#080a0d 15%,transparent 70%)}#detailPanel #wikiTopMedia .detail-image-hero-copy{width:100%;height:auto;padding:18px 20px 20px}#detailPanel #wikiTopMedia .detail-image-hero-title{font-size:23px;margin-bottom:10px}}
+
+/* Refined cinematic carousel with crossfades and a quiet thumbnail rail. */
+#detailPanel #wikiTopMedia .detail-image-hero{height:clamp(330px,30vw,470px);min-height:330px;border-radius:4px;background:#030405;border-bottom:1px solid #ffffff20}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-container{width:76%;overflow:hidden}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slides{position:relative;display:block;width:100%;transform:none!important;transition:none}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide{position:absolute;inset:0;width:100%;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .65s ease,visibility .65s;transform:none}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide.is-current{opacity:1;visibility:visible;pointer-events:auto}
+#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide img{object-fit:cover;object-position:center 40%;filter:brightness(.83);cursor:zoom-in}
+#detailPanel #wikiTopMedia .detail-image-hero:after{background:linear-gradient(90deg,#030405 0%,#030405 25%,#030405f2 35%,#0304059c 48%,#03040525 70%,transparent 90%),linear-gradient(0deg,#03040555,transparent 40%)}
+#detailPanel #wikiTopMedia .detail-image-hero-copy{width:52%;padding:clamp(22px,3vw,44px);padding-right:0;justify-content:center}
+#detailPanel #wikiTopMedia .detail-image-hero-meta{display:block;color:#c5c6ca;font-family:var(--system-ui-font,system-ui);font-size:12px;font-weight:550;letter-spacing:.02em;margin-bottom:24px}
+#detailPanel #wikiTopMedia .detail-image-hero-title{font-size:clamp(23px,2.7vw,40px);font-weight:450;line-height:1.4;letter-spacing:-.025em;margin:0 0 18px;text-wrap:pretty}
+#detailPanel #wikiTopMedia .detail-image-caption-host{max-height:76px;font-size:13px;line-height:1.65;color:#a8aab1;margin:0 0 16px}
+#detailPanel #wikiTopMedia .detail-image-thumbnails{gap:8px;margin-top:20px;align-items:center;position:relative}
+#detailPanel #wikiTopMedia .detail-image-thumbnail{flex-basis:70px;width:70px}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select{width:70px;height:44px;border:1px solid transparent;border-radius:3px;opacity:.4;transition:opacity .22s,border-color .22s,box-shadow .22s;box-shadow:none}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select:hover{opacity:.85}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-select[aria-pressed=true]{border-color:#ffffffb3;opacity:1;box-shadow:0 0 0 1px #ffffff20}
+#detailPanel #wikiTopMedia .detail-image-thumbnail-delete{opacity:0;transition:opacity .18s}
+#detailPanel #wikiTopMedia .detail-image-thumbnail:hover .detail-image-thumbnail-delete,#detailPanel #wikiTopMedia .detail-image-thumbnail:focus-within .detail-image-thumbnail-delete{opacity:1}
+@media(max-width:700px){#detailPanel #wikiTopMedia .detail-image-hero{height:auto;min-height:0;padding-top:52%;border-radius:4px}#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-container{width:100%;height:auto!important;aspect-ratio:16/9!important}#detailPanel #wikiTopMedia .detail-image-hero:after{background:linear-gradient(0deg,#030405 5%,#030405dd 25%,transparent 80%)}#detailPanel #wikiTopMedia .detail-image-hero-copy{width:100%;padding:18px 20px 20px}#detailPanel #wikiTopMedia .detail-image-hero-meta{margin-bottom:10px;font-size:11px}#detailPanel #wikiTopMedia .detail-image-hero-title{font-size:24px;margin-bottom:10px}#detailPanel #wikiTopMedia .detail-image-thumbnails{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){#detailPanel #wikiTopMedia .detail-image-hero .detail-carousel-slide,#detailPanel #wikiTopMedia .detail-image-thumbnail-select{transition:none}}
+
+/* Reset legacy caption panels inside the cinematic banner. */
+#wikiTopMedia .detail-image-hero .detail-image-caption-host{position:static!important;inset:auto!important;width:auto!important;height:auto!important;max-height:none!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;color:#bfc1c7!important;text-align:left!important}
+#wikiTopMedia .detail-image-hero .detail-image-caption{position:static!important;inset:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;color:inherit!important;text-align:left!important}
+#wikiTopMedia .detail-image-hero .detail-image-caption>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#bfc1c7!important;font:400 14px/1.7 var(--system-ui-font,system-ui)!important;text-align:left!important;margin:0!important}
+#wikiTopMedia .detail-image-hero .detail-image-caption-host:has(textarea){padding:12px!important;background:#15191f!important;border-radius:8px!important;max-height:190px!important;overflow:auto!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnails{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0!important;justify-content:flex-start!important;gap:8px!important;width:max-content!important;max-width:100%!important;margin-top:24px!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail{background:transparent!important;flex:0 0 70px!important;width:70px!important;margin:0!important;padding:0!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select{background:#11151a!important;width:70px!important;height:44px!important;padding:0!important;box-shadow:none!important;border-radius:3px!important;transform:none!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select img{height:100%!important;aspect-ratio:auto!important;border-radius:2px!important}
+#wikiTopMedia .detail-image-hero .detail-image-hero-title{font-family:var(--system-ui-font,system-ui)!important;font-weight:400!important;font-size:clamp(24px,2.7vw,40px)!important;line-height:1.45!important;letter-spacing:-.02em!important}
+#wikiTopMedia .detail-image-hero .detail-carousel-slide img{object-fit:contain!important;object-position:right center!important;background:#030405!important}
+#wikiTopMedia .detail-image-hero .detail-image-hero-copy{width:48%;padding-right:10px}
+@media(max-width:700px){#wikiTopMedia .detail-image-hero .detail-image-hero-copy{width:100%}#wikiTopMedia .detail-image-hero .detail-image-hero-title{font-size:24px!important}}
+
+/* Anchor thumbnails independently of caption length. */
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-delete{display:none!important}
+#wikiTopMedia .detail-image-hero .detail-image-hero-copy{position:absolute;inset:0 auto 0 0;box-sizing:border-box;padding-bottom:104px;justify-content:center}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnails{position:absolute!important;left:clamp(22px,3vw,44px);right:10px;bottom:32px;width:auto!important;max-width:none!important;margin:0!important;flex-wrap:nowrap!important}
+#wikiTopMedia .detail-image-hero .detail-image-sort-status{position:absolute;left:clamp(22px,3vw,44px);bottom:10px;font-size:11px}
+@media(max-width:700px){#wikiTopMedia .detail-image-hero .detail-image-hero-copy{position:relative;inset:auto;padding:18px 20px 90px;width:100%;min-height:180px}#wikiTopMedia .detail-image-hero .detail-image-thumbnails{left:20px;right:20px;bottom:22px}#wikiTopMedia .detail-image-hero .detail-image-sort-status{left:20px;bottom:4px}}
+
+/* Consistent image frames across portrait and landscape assets. */
+#wikiTopMedia .detail-image-hero .detail-carousel-container{width:70%!important;height:100%!important;aspect-ratio:auto!important}
+#wikiTopMedia .detail-image-hero .detail-carousel-slide{width:100%!important;min-width:100%!important;height:100%!important;overflow:hidden}
+#wikiTopMedia .detail-image-hero .detail-carousel-slide img{display:block!important;width:100%!important;min-width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;object-fit:cover!important;object-position:center 40%!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail{flex:0 0 72px!important;width:72px!important;height:46px!important;min-width:72px!important;max-width:72px!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select{display:block!important;box-sizing:border-box;width:72px!important;min-width:72px!important;max-width:72px!important;height:46px!important;aspect-ratio:auto!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select img{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+@media(max-width:700px){#wikiTopMedia .detail-image-hero .detail-carousel-container{width:100%!important;height:auto!important;aspect-ratio:16/9!important}}

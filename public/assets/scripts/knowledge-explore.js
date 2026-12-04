@@ -281,7 +281,8 @@
         </div>
       </div>
     </header>`;
-    panel.innerHTML = `<div class="explore-content${!selected && !selectedTag ? ' is-directory' : ''}">${heading}${categoryFilter}${content}</div>`;
+    panel.innerHTML = `<div class="explore-content${!selected && !selectedTag ? ' is-directory' : ''}">${heading}${categoryFilter}<div id="exploreKnowledgePins"></div>${content}</div>`;
+    window.renderExploreKnowledgePins?.(selected, [...tree.byId.values()]);
     if (!selected && !selectedTag && !loadingTree && !treeError) {
       const search=document.createElement('label'); search.className='explore-directory-search';
       const icon=document.createElement('i'); icon.className='fa-solid fa-magnifying-glass';icon.setAttribute('aria-hidden','true');

@@ -105,6 +105,23 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
       const user = deps.getUser(req);
       const path = url.pathname;
       const store = deps.store;
+      if (path === '/api/kb/knowledge-pins') {
+        if (method === 'GET') {
+          const rows = await store.query(database,'FOR doc IN entity FILTER doc.is_pinned == true SORT doc.pinned_at DESC RETURN doc');
+          return Response.json({items:rows.filter(doc=>canUseArangoKnowledge(doc,user)).map(doc=>arangoNodeResponse(doc,user))});
+        }
+        if (method === 'POST') {
+          if (!user) throw new KnowledgeStoreError('请先登录',401);
+          const input = await req.json() as Doc;
+          if (typeof input.pinned !== 'boolean' || typeof input.id !== 'string') throw new KnowledgeStoreError('置顶参数无效');
+          await store.transaction(database,async trx=>{
+            const node=await store.require(database,input.id,user,'manage',trx);
+            await store.client.database(database,`/_api/document/entity/${node._key}`,{method:'PATCH',headers:{'x-arango-trx-id':trx},body:JSON.stringify({is_pinned:input.pinned,pinned_at:input.pinned?new Date().toISOString():null})});
+          });
+          return Response.json({ok:true});
+        }
+        return Response.json({error:'不支持的操作'},{status:405});
+      }
       if (path.startsWith('/api/kb/knowledge-archive/')) {
         if (!user || (user.role !== 'admin' && Number(project.owner_user_id) !== user.id)) throw new KnowledgeStoreError('需要应用所有者或管理员权限',403);
         if (path.endsWith('/export') && method === 'GET') {

@@ -373,3 +373,12 @@ html body #applicationHomePanel .home-settings-menu .home-workspace-chevron{disp
 
 /* Fill the logo container vertically while preserving the image proportions. */
 #homeDiscoveryLogo img,.home-discovery-sidebar-head .home-discovery-mark img{position:absolute;inset:0 auto 0 50%;height:100%;width:auto;max-width:none;max-height:none;padding:0;object-fit:cover;transform:translateX(-50%)}
+
+.knowledge-pinned-strip{position:relative;margin:4px 0 28px;padding-right:48px}.knowledge-pinned-track{display:flex;gap:clamp(22px,4vw,64px);align-items:flex-start;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:12px 4px}.knowledge-pinned-track::-webkit-scrollbar{display:none}.knowledge-pinned-track>button{flex:0 0 120px;display:flex;flex-direction:column;align-items:center;gap:10px;border:0;background:transparent;color:var(--fg);padding:0;cursor:pointer;scroll-snap-align:start;font:inherit}.knowledge-pinned-cover{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--surface-1);color:var(--accent);font-size:24px;font-weight:600;border:1px solid var(--border)}.knowledge-pinned-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.knowledge-pinned-track strong{font-size:13px;font-weight:600;line-height:1.4;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.knowledge-pinned-next{position:absolute;right:0;top:40px;width:36px;height:36px;border:0;border-radius:50%;background:var(--surface-1);color:var(--fg);font-size:28px;cursor:pointer}.knowledge-pinned-track button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}@media(max-width:600px){.knowledge-pinned-cover{width:72px;height:72px}.knowledge-pinned-track>button{flex-basis:90px}.knowledge-pinned-track{gap:18px}.knowledge-pinned-next{top:30px}.knowledge-pinned-strip{margin-bottom:20px}}
+
+.knowledge-pinned-track{cursor:grab;user-select:none;-webkit-user-select:none}
+.knowledge-pinned-track img{-webkit-user-drag:none}
+.knowledge-pinned-track.is-dragging,.knowledge-pinned-track.is-dragging>button{cursor:grabbing}
+.knowledge-pinned-track.is-dragging{scroll-snap-type:none;scroll-behavior:auto}
+
+.knowledge-pinned-strip{padding-right:0}

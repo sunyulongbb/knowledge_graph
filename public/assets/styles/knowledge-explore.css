@@ -265,3 +265,7 @@ body.home-explore-active:not(.home-big-bang-active):not(.home-relation-active) #
 
 /* Category appearance is shared with the home navigation. */
 #knowledgeExplorePage .explore-category-navigation{position:relative;top:auto;margin-bottom:24px;overflow:visible}
+
+#knowledgeExplorePage .knowledge-pinned-track>button,#knowledgeExplorePage .knowledge-pinned-track>button:hover{border:0;border-radius:0;background:transparent;color:var(--fg)}
+#knowledgeExplorePage .knowledge-pinned-next{border:0;border-radius:50%;background:var(--surface-1)}
+#exploreKnowledgePins:empty{display:none}
