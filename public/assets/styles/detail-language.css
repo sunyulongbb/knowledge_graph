@@ -233,3 +233,16 @@
 #wikiTopMedia .detail-image-hero .detail-image-thumbnail-select{display:block!important;box-sizing:border-box;width:72px!important;min-width:72px!important;max-width:72px!important;height:46px!important;aspect-ratio:auto!important}
 #wikiTopMedia .detail-image-hero .detail-image-thumbnail-select img{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
 @media(max-width:700px){#wikiTopMedia .detail-image-hero .detail-carousel-container{width:100%!important;height:auto!important;aspect-ratio:16/9!important}}
+
+/* Carousel palette follows the active application theme. */
+#wikiTopMedia .detail-image-hero{--hero-surface:var(--surface-0);--hero-text:var(--fg);--hero-muted:var(--muted);background:var(--hero-surface)!important;color:var(--hero-text)!important;border-bottom-color:var(--border)!important}
+#wikiTopMedia .detail-image-hero:after{background:linear-gradient(90deg,var(--hero-surface) 0%,var(--hero-surface) 25%,color-mix(in srgb,var(--hero-surface) 94%,transparent) 35%,color-mix(in srgb,var(--hero-surface) 61%,transparent) 48%,color-mix(in srgb,var(--hero-surface) 15%,transparent) 70%,transparent 90%),linear-gradient(0deg,color-mix(in srgb,var(--hero-surface) 30%,transparent),transparent 40%)!important}
+#wikiTopMedia .detail-image-hero .detail-image-hero-title{color:var(--hero-text)!important}
+#wikiTopMedia .detail-image-hero .detail-image-caption-host,#wikiTopMedia .detail-image-hero .detail-image-caption,#wikiTopMedia .detail-image-hero .detail-image-caption>p{color:var(--hero-muted)!important}
+#wikiTopMedia .detail-image-hero .detail-carousel-slide img{background:var(--hero-surface)!important;filter:none!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select{background:var(--surface-1)!important;border-color:transparent!important}
+#wikiTopMedia .detail-image-hero .detail-image-thumbnail-select[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)!important}
+#wikiTopMedia .detail-image-hero .detail-image-caption-host:has(textarea){background:var(--surface-1)!important}
+#wikiTopMedia .detail-image-hero .detail-image-sort-status{color:var(--hero-muted)}
+#wikiTopMedia .detail-image-hero .detail-carousel-slide>.detail-image-caption-edit{background:color-mix(in srgb,var(--surface-0) 85%,transparent);color:var(--fg);border-color:var(--border)}
+@media(max-width:700px){#wikiTopMedia .detail-image-hero:after{background:linear-gradient(0deg,var(--hero-surface) 5%,color-mix(in srgb,var(--hero-surface) 87%,transparent) 25%,transparent 80%)!important}}

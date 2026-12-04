@@ -239,6 +239,38 @@
       return `<details class="home-top-category-root${activeRoot === root.id ? ' is-active' : ''}"><summary data-explore-category="${escape(root.id)}">${escape(name(root))}</summary><div class="home-top-category-dropdown"><div class="home-top-category-columns">${children.map(child => `<section class="home-top-category-group"><h3 class="home-top-category-heading">${button(child)}</h3>${childrenOf(child.id).length ? `<ul>${childrenOf(child.id).map(row => branch(row,new Set([root.id,child.id]))).join('')}</ul>` : ''}</section>`).join('')}</div><div class="home-top-category-footer">${button(root)}</div></div></details>`;
     }).join('')}</nav>`;
   }
+  const atlasCache=new Map();let atlasObserver=null;
+  function directoryAtlas(){
+    const card=(row,path=[])=>`<article class="explore-category-tile atlas-card" data-category-name="${escape([...path,name(row)].join(' ').toLocaleLowerCase())}">${path.length?`<div class="atlas-category-path">${escape(path.join(' / '))}</div>`:''}<div class="atlas-card-heading"><button type="button" data-explore-category="${escape(row.id)}">${escape(name(row))}</button><span data-atlas-count="${escape(row.id)}"></span></div><div class="atlas-tags" data-atlas-category="${escape(row.id)}"><span class="atlas-state">正在加载…</span></div></article>`;
+    const descendants=(row,path=[],seen=new Set())=>{
+      if(seen.has(row.id))return '';
+      const next=new Set(seen);next.add(row.id);
+      return card(row,path)+childrenOf(row.id).map(child=>descendants(child,[...path,name(row)],next)).join('');
+    };
+    return `<div class="explore-atlas">${tree.roots.map(root=>{
+      const children=childrenOf(root.id);
+      return `<section class="explore-group atlas-topic"><div class="atlas-topic-heading"><h2><button type="button" data-explore-category="${escape(root.id)}">${escape(name(root))}</button></h2><span>${children.length} 个分类泳道</span></div><div class="atlas-swimlanes">${children.length?children.map(child=>{
+        const nested=childrenOf(child.id);
+        return `<section class="atlas-lane"><div class="atlas-lane-heading"><button type="button" data-explore-category="${escape(child.id)}">${escape(name(child))}</button><span>${nested.length} 个子分类</span></div>${nested.length?nested.map(row=>descendants(row,[name(child)],new Set([root.id,child.id]))).join(''):card(child)}</section>`;
+      }).join(''):`<section class="atlas-lane">${card(root)}</section>`}</div></section>`;
+    }).join('')}</div>`;
+  }
+  function loadAtlas(){
+    atlasObserver?.disconnect();
+    const database=window.getCurrentDbParam()||'default';
+    const fill=(host,data)=>{
+      if(!host.isConnected||(window.getCurrentDbParam()||'default')!==database)return;
+      host.innerHTML=(data.nodes||data.items||[]).map(item=>`<button type="button" class="atlas-knowledge-tag" data-explore-detail="${escape(item.id||item._id)}" title="${escape(item.name||item.label||'未命名知识')}">${escape(item.name||item.label||'未命名知识')}</button>`).join('')||'<span class="atlas-state">暂无知识</span>';
+      if(Number(data.total)>24)host.insertAdjacentHTML('beforeend',`<button type="button" class="atlas-more" data-explore-category="${escape(host.dataset.atlasCategory)}">查看全部 ${Number(data.total)} 条</button>`);
+      const count=host.parentElement.querySelector('[data-atlas-count]');if(count)count.textContent=`${Number(data.total)||0} 条`;
+    };
+    atlasObserver=new IntersectionObserver(entries=>entries.forEach(async entry=>{
+      if(!entry.isIntersecting)return;const host=entry.target;atlasObserver?.unobserve(host);
+      const key=database+':'+host.dataset.atlasCategory;
+      try{let data=atlasCache.get(key);if(!data){data=await api('/api/kb/discover/search',{class_id:host.dataset.atlasCategory,order:'richness',limit:24,offset:0});atlasCache.set(key,data);}fill(host,data);}catch{if(host.isConnected){host.textContent='加载失败，点击分类标题重试';}}
+    }),{root:panel,rootMargin:'100px'});
+    panel.querySelectorAll('[data-atlas-category]').forEach(host=>atlasObserver.observe(host));
+  }
   function render() {
     const scrollTop = ['app_explore','joined_type'].includes(window.kbViewMode) ? panel.scrollTop : savedScrollTop;
     savedScrollTop = scrollTop;
@@ -250,13 +282,10 @@
       content = '';
       content += knowledgeSection();
     } else {
-      const recommended = [...tree.byId.values()].filter(row => Number(row.instance_count) > 0)
-        .sort((a, b) => Number(b.instance_count) - Number(a.instance_count)).slice(0, 6);
-      content = recommended.length ? group('从这些分类开始', recommended) : '';
-      for (const root of tree.roots) content += group(name(root), childrenOf(root.id).length ? childrenOf(root.id) : [root], root.id);
+      content = directoryAtlas();
     }
     renderPins();
-    const categoryFilter = topCategoryFilter();
+    const categoryFilter = selected || selectedTag ? topCategoryFilter() : '';
     const currentCategory = tree.byId.get(selected);
     const categoryImage = imageUrl(currentCategory?.image);
     const categoryColor = /^#[\da-f]{6}$/i.test(currentCategory?.color || '') ? currentCategory.color : '';
@@ -282,7 +311,9 @@
       </div>
     </header>`;
     panel.innerHTML = `<div class="explore-content${!selected && !selectedTag ? ' is-directory' : ''}">${heading}${categoryFilter}<div id="exploreKnowledgePins"></div>${content}</div>`;
-    window.renderExploreKnowledgePins?.(selected, [...tree.byId.values()]);
+    if (selected || selectedTag) window.renderExploreKnowledgePins?.(selected, [...tree.byId.values()]);
+    else document.getElementById('exploreKnowledgePins')?.remove();
+    if(!selected&&!selectedTag&&!loadingTree&&!treeError)loadAtlas();
     if (!selected && !selectedTag && !loadingTree && !treeError) {
       const search=document.createElement('label'); search.className='explore-directory-search';
       const icon=document.createElement('i'); icon.className='fa-solid fa-magnifying-glass';icon.setAttribute('aria-hidden','true');
@@ -295,6 +326,7 @@
           let visible=0;
           const title=group.querySelector('h2')?.textContent.toLocaleLowerCase() || '';
           group.querySelectorAll('.explore-category-tile').forEach(tile=>{tile.hidden=!!query&&!title.includes(query)&&!tile.dataset.categoryName.includes(query);if(!tile.hidden)visible++;});
+          group.querySelectorAll('.atlas-lane').forEach(lane=>{lane.hidden=!!query&&!Array.from(lane.querySelectorAll('.atlas-card')).some(card=>!card.hidden);});
           group.hidden=!visible;total+=visible;
         });empty.hidden=!query||total>0;
       };

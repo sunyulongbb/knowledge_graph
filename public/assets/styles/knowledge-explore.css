@@ -269,3 +269,67 @@ body.home-explore-active:not(.home-big-bang-active):not(.home-relation-active) #
 #knowledgeExplorePage .knowledge-pinned-track>button,#knowledgeExplorePage .knowledge-pinned-track>button:hover{border:0;border-radius:0;background:transparent;color:var(--fg)}
 #knowledgeExplorePage .knowledge-pinned-next{border:0;border-radius:50%;background:var(--surface-1)}
 #exploreKnowledgePins:empty{display:none}
+
+/* Category atlas: real taxonomy columns and compact knowledge chips. */
+#knowledgeExplorePage .explore-atlas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+#knowledgeExplorePage .explore-atlas .atlas-column{padding:0;border:0;min-width:0}
+.atlas-column-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid var(--border);position:relative}.atlas-column-heading:after{content:'';position:absolute;bottom:-1px;left:0;width:32%;height:2px;background:var(--accent)}
+#knowledgeExplorePage .atlas-column-heading h2{font-size:17px;margin:0;line-height:1.4}.atlas-column-heading>span{font-size:12px;color:var(--muted);white-space:nowrap}
+#knowledgeExplorePage .atlas-column-heading button,#knowledgeExplorePage .atlas-card-heading button{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:650;color:var(--fg);border-radius:0}
+#knowledgeExplorePage .explore-atlas .atlas-card{display:block;width:100%;margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:5px;background:var(--surface-0);transform:none}
+.atlas-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px}.atlas-card-heading>span{font-size:12px;color:var(--muted);white-space:nowrap}
+.atlas-tags{display:flex;flex-wrap:wrap;gap:5px;min-height:28px}
+#knowledgeExplorePage .atlas-tags .atlas-knowledge-tag{display:inline-block;width:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 7px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:3px;background:var(--surface-0);font-size:12px;font-weight:450;line-height:1.45;text-align:left}
+#knowledgeExplorePage .atlas-tags .atlas-knowledge-tag:hover{background:color-mix(in srgb,var(--accent) 8%,var(--surface-0));border-color:var(--accent)}
+#knowledgeExplorePage .atlas-tags .atlas-more{padding:3px 6px;font-size:11px;border:1px dashed var(--border-strong);border-radius:3px;color:var(--muted);background:none}.atlas-state{color:var(--muted);font-size:12px}
+#knowledgeExplorePage .is-directory{background-image:radial-gradient(var(--border) .6px,transparent .6px);background-size:22px 22px}
+#knowledgeExplorePage .atlas-card[hidden],#knowledgeExplorePage .atlas-column[hidden]{display:none!important}
+@media(min-width:1700px){#knowledgeExplorePage .explore-atlas{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1100px){#knowledgeExplorePage .explore-atlas{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}@media(max-width:650px){#knowledgeExplorePage .explore-atlas{grid-template-columns:minmax(0,1fr);gap:18px}#knowledgeExplorePage .explore-atlas .atlas-card{padding:12px}}
+
+.atlas-category-path{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 6px;overflow-wrap:anywhere}
+
+/* Root topics occupy a full row; their children form horizontal swimlanes. */
+#knowledgeExplorePage .explore-atlas{display:flex;flex-direction:column;gap:30px}
+#knowledgeExplorePage .explore-atlas .atlas-topic{display:block;width:100%;min-width:0;border:0;padding:0;margin:0}
+.atlas-topic-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:12px;border-bottom:1px solid var(--border-strong);margin-bottom:16px}
+#knowledgeExplorePage .atlas-topic-heading h2{margin:0;font-size:23px;line-height:1.4;font-weight:650}
+#knowledgeExplorePage .atlas-topic-heading button,#knowledgeExplorePage .atlas-lane-heading button{border:0;background:transparent;border-radius:0;padding:0;font:inherit;font-weight:650;text-align:left}
+.atlas-topic-heading>span,.atlas-lane-heading>span{color:var(--muted);font-size:12px;white-space:nowrap}
+.atlas-swimlanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,calc((100% - 36px)/3));gap:18px;overflow-x:auto;align-items:start;padding:0 0 12px;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.atlas-lane{min-width:0;scroll-snap-align:start;padding:0 0 8px}
+.atlas-lane-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:2px solid var(--accent);padding:0 0 10px;margin:0 0 12px;font-size:16px}
+#knowledgeExplorePage .atlas-lane[hidden],#knowledgeExplorePage .atlas-topic[hidden]{display:none!important}
+@media(min-width:1700px){.atlas-swimlanes{grid-auto-columns:minmax(280px,calc((100% - 54px)/4))}}
+@media(max-width:900px){.atlas-swimlanes{grid-auto-columns:minmax(260px,calc((100% - 18px)/2))}}
+@media(max-width:600px){.atlas-swimlanes{grid-auto-columns:86%;gap:12px}#knowledgeExplorePage .atlas-topic-heading h2{font-size:20px}.atlas-topic-heading{margin-bottom:12px}.atlas-topic-heading>span{font-size:11px}}
+
+/* Polished atlas hierarchy: topic, lane, category, knowledge. */
+#knowledgeExplorePage .is-directory .explore-atlas{gap:34px;margin-top:8px}
+#knowledgeExplorePage .explore-atlas .atlas-topic{border-bottom:1px solid var(--border);padding-bottom:18px}
+#knowledgeExplorePage .explore-atlas .atlas-topic:last-child{border-bottom:0}
+.atlas-topic-heading{justify-content:flex-start;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:0}
+#knowledgeExplorePage .atlas-topic-heading h2{font-size:21px;letter-spacing:-.02em;font-weight:650;line-height:1.4}
+.atlas-topic-heading h2:before{content:'';display:inline-block;width:5px;height:18px;margin-right:10px;vertical-align:-2px;background:var(--accent);border-radius:2px}
+.atlas-topic-heading>span{font-size:11px;background:var(--surface-1);border:1px solid var(--border);border-radius:20px;padding:2px 9px}
+.atlas-swimlanes{gap:14px;grid-auto-columns:minmax(280px,calc((100% - 28px)/3));padding-bottom:14px;scroll-padding-inline:1px}
+.atlas-lane{box-sizing:border-box;padding:12px 10px 2px;border:1px solid color-mix(in srgb,var(--border) 75%,transparent);border-radius:10px;background:color-mix(in srgb,var(--surface-1) 72%,var(--surface-0))}
+.atlas-lane-heading{position:relative;margin:0 2px 12px;padding:1px 2px 12px;border-bottom:1px solid var(--border);gap:8px;font-size:14px;line-height:1.5}
+.atlas-lane-heading:after{content:'';position:absolute;left:2px;bottom:-1px;width:32px;height:2px;background:var(--accent);border-radius:2px}
+.atlas-lane-heading>button{min-width:0;overflow-wrap:anywhere}
+.atlas-lane-heading>span{font-size:10px;color:var(--muted);flex-shrink:0}
+#knowledgeExplorePage .explore-atlas .atlas-card{box-sizing:border-box;margin:0 0 10px;padding:12px;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);border-radius:7px;background:var(--surface-0);box-shadow:0 1px 2px #00000003;transition:border-color .18s ease}
+#knowledgeExplorePage .explore-atlas .atlas-card:hover{background:var(--surface-0);border-color:color-mix(in srgb,var(--accent) 24%,var(--border));transform:none}
+.atlas-category-path{font-size:10px;line-height:1.5;color:var(--muted);opacity:.8;margin-bottom:5px}
+.atlas-card-heading{margin-bottom:10px;font-size:13px;line-height:1.5;align-items:flex-start;gap:8px}
+#knowledgeExplorePage .atlas-card-heading button{font-weight:600;overflow-wrap:anywhere}
+.atlas-card-heading>span{font-size:10px;padding-top:2px;font-variant-numeric:tabular-nums}
+.atlas-tags{gap:5px 4px;align-items:flex-start}
+#knowledgeExplorePage .atlas-tags .atlas-knowledge-tag{padding:3px 6px;font-size:12px;line-height:1.5;font-weight:450;border-radius:4px;border-color:var(--border);border-left-width:2px;border-left-color:color-mix(in srgb,var(--accent) 70%,var(--border));background:color-mix(in srgb,var(--surface-1) 28%,var(--surface-0));transition:background .15s,color .15s,border-color .15s}
+#knowledgeExplorePage .atlas-tags .atlas-knowledge-tag:hover{background:color-mix(in srgb,var(--accent) 9%,var(--surface-0));border-color:color-mix(in srgb,var(--accent) 55%,var(--border));color:var(--accent)}
+#knowledgeExplorePage .atlas-tags .atlas-more{padding:3px 6px;line-height:1.5;font-size:11px;border-radius:4px;white-space:nowrap}
+.atlas-state{font-size:11px;line-height:1.8;padding:3px 0}
+#knowledgeExplorePage .atlas-topic-heading button:hover,#knowledgeExplorePage .atlas-lane-heading button:hover{background:none;color:var(--accent)}
+@media(min-width:1700px){.atlas-swimlanes{grid-auto-columns:minmax(280px,calc((100% - 42px)/4))}}
+@media(max-width:900px){.atlas-swimlanes{grid-auto-columns:minmax(260px,calc((100% - 14px)/2))}}
+@media(max-width:600px){#knowledgeExplorePage .is-directory .explore-atlas{gap:24px}.atlas-swimlanes{grid-auto-columns:88%;gap:10px}.atlas-lane{padding:10px 8px 0}#knowledgeExplorePage .atlas-topic-heading h2{font-size:18px}.atlas-topic-heading{gap:8px;margin-bottom:10px}.atlas-topic-heading>span{padding:2px 7px;font-size:10px}#knowledgeExplorePage .explore-atlas .atlas-card{padding:10px}}
+@media(prefers-reduced-motion:reduce){#knowledgeExplorePage .explore-atlas .atlas-card,#knowledgeExplorePage .atlas-tags .atlas-knowledge-tag{transition:none}}
