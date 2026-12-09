@@ -12,6 +12,14 @@ export function ensureKnowledgeAccessSchema(db: Database) {
   for (const [name, definition] of [['visibility', "TEXT NOT NULL DEFAULT 'public'"], ['owner_user_id', 'INTEGER'], ['creator_username', "TEXT NOT NULL DEFAULT ''"], ['updated_by_user_id', 'INTEGER']] as const) {
     if (!columns.has(name)) db.run(`ALTER TABLE nodes ADD COLUMN ${name} ${definition}`);
   }
+  if (!columns.has('publisher_user_id')) db.run('ALTER TABLE nodes ADD COLUMN publisher_user_id INTEGER');
+  db.run(`UPDATE nodes SET publisher_user_id = COALESCE(NULLIF(owner_user_id,0),
+    (SELECT owner_user_id FROM projects WHERE projects.id=nodes.project_id))
+    WHERE publisher_user_id IS NULL OR publisher_user_id=0`);
+  db.run(`CREATE TRIGGER IF NOT EXISTS nodes_default_publisher AFTER INSERT ON nodes
+    WHEN NEW.publisher_user_id IS NULL OR NEW.publisher_user_id=0 BEGIN
+    UPDATE nodes SET publisher_user_id=COALESCE(NULLIF(NEW.owner_user_id,0),
+      (SELECT owner_user_id FROM projects WHERE id=NEW.project_id)) WHERE id=NEW.id; END`);
   db.run(`CREATE TABLE IF NOT EXISTS knowledge_maintainers (
     node_id TEXT NOT NULL, user_id INTEGER NOT NULL, approved_by INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(node_id, user_id),

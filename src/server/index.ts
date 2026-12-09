@@ -1,3 +1,5 @@
+import { createSocialHandler } from './social.ts';
+import { attachKnowledgePublishers } from './knowledge-card-publishers.ts';
 import { createTopicsHandler } from './topics.ts';
 import { withSearchIndexRecovery } from './search-index-recovery.ts';
 import { createKnowledgeRecommendations } from './knowledge-recommendations.ts';
@@ -71,6 +73,15 @@ console.log(`[Knowledge storage] ${enterpriseKnowledgeEnabled() ? 'arangodb (Ent
 const enterpriseStore = enterpriseKnowledgeEnabled() ? EnterpriseKnowledgeStore.configured() : null;
 const knowledgeViews = createKnowledgeViews({db:adminDb,store:enterpriseStore,getUser:getKnowledgeUser,getProject:getProjectByIdentifier});
 const accountActivity = createAccountActivity({ db: adminDb, store: enterpriseStore, getUser: getCurrentUser, getProject: getProjectByIdentifier });
+const handleSocial = createSocialHandler(adminDb, getCurrentUser, async (req,project,id) => {
+  if (enterpriseStore) {
+    try { return await enterpriseStore.require(project.name,id,getKnowledgeUser(req),'read'); } catch { return null; }
+  }
+  const lookup = new URL(req.url); lookup.pathname='/api/kb/node';lookup.searchParams.set('db',project.name);lookup.searchParams.set('id',id);
+  const response=await handleCoreKbRoutes(req,lookup,'GET');
+  if(!response?.ok)return null;
+  return (await response.json()).node;
+});
 const handleUserProfile = createUserProfileHandler(adminDb, getCurrentUser, accountActivity);
 const handleTopics = createTopicsHandler({db:adminDb,store:enterpriseStore,getUser:getCurrentUser,getProject:getProjectByIdentifier});
 const handleLearning = createLearningHandler({ db: adminDb, store: enterpriseStore, getUser: getCurrentUser, getKnowledgeUser, getProject: getProjectByIdentifier });
@@ -126,7 +137,16 @@ const recommendations = createKnowledgeRecommendations({
     const result=await withSearchIndexRecovery(() => search.search(database,user,{esOnly:true,definedClasses,hasMedia:url.searchParams.get('has_media')==='1',limit:Number(url.searchParams.get('limit')||200),offset:Number(url.searchParams.get('offset')||0),
       order:url.searchParams.get('order'),classIds:selectedClasses,
       ids:url.searchParams.has('ids')?JSON.parse(url.searchParams.get('ids')!):undefined}), () => enterpriseSync.flush(database));
-    return Response.json({...result,nodes:result.nodes.map(node=>arangoNodeResponse(node,user))});
+    let nodes=result.nodes.map(node=>arangoNodeResponse(node,user));
+    if(url.searchParams.has('ids') && nodes.length){
+      const records=await enterpriseStore.query(database,`FOR doc IN entity
+        FILTER (doc.sqlite_id || doc.id) IN @ids
+        RETURN {id:doc.sqlite_id || doc.id,publisher_user_id:doc.publisher_user_id,owner_user_id:doc.owner_user_id,
+          engagement:{likes:LENGTH(NOT_NULL(doc.interactions.likes,[])),comments:LENGTH(NOT_NULL(doc.interactions.comments,[])),shares:TO_NUMBER(NOT_NULL(doc.interactions.shareCount,0))}}`,
+        {ids:nodes.map(node=>String(node.id).replace(/^entity\//,''))});
+      nodes=attachKnowledgePublishers(adminDb,nodes,records,Number((project as any).owner_user_id));
+    }
+    return Response.json({...result,nodes});
   },
 });
 const handleSqliteKnowledgeSync = createSqliteKnowledgeSync({
@@ -208,6 +228,8 @@ const server = Bun.serve({
       }
       const canvasResponse = await handleGraphCanvases(req, url);
       if (canvasResponse) return canvasResponse;
+      const socialResponse = await handleSocial(req,url);
+      if(socialResponse) return socialResponse;
       const profileResponse = await handleUserProfile(req, url, method);
       if (profileResponse) return profileResponse;
       const applicationResponse = await handleApplications(req, url, method);

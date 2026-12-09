@@ -660,6 +660,89 @@
     event.preventDefault();event.stopPropagation();
     window.setViewMode('knowledge_graph',{targetNodeId:button.dataset.homeCardGraph});
   },true);
+  function feedMediaItems(node) {
+    const videos = imageCandidates([node.videos, node.video, node._attr_videos]);
+    const images = imageCandidates([node.images, node.image, node._attr_images]);
+    const seen = new Set();
+    return [...videos.map(url => ({ kind: 'video', url })), ...images.map(url => ({ kind: 'image', url }))]
+      .filter(item => !seen.has(item.url) && seen.add(item.url));
+  }
+  function feedMediaCard(node) {
+    const items = feedMediaItems(node);
+    const id = node.id || node._id || '';
+    const title = node.name || node.label || node.title || '未命名知识';
+    const poster = firstCover(node);
+    const media = items.length ? `<div class="feed-carousel" role="region" aria-label="${escape(title)}的媒体" tabindex="0"><div class="feed-carousel-track">${items.map((item, index) => `<div class="feed-carousel-slide" role="group" aria-label="${index + 1} / ${items.length}" ${index ? 'hidden' : ''}>${item.kind === 'video' ? `<video src="${escape(item.url)}" ${poster ? `poster="${escape(poster)}"` : ''} controls playsinline preload="none"></video>` : `<img src="${escape(item.url)}" alt="${escape(title)} · ${index + 1}" loading="lazy" decoding="async">`}</div>`).join('')}</div>${items.length > 1 ? `<button type="button" class="feed-carousel-prev" data-feed-slide="-1" aria-label="上一项媒体"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="feed-carousel-next" data-feed-slide="1" aria-label="下一项媒体"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="feed-carousel-count" aria-live="polite">1 / ${items.length}</span>` : ''}</div>` : "";
+    return renderFeedKnowledge(node, media);
+  }
+  function feedPublisherAvatar(publisher, author) {
+    const raw = String(publisher?.avatar || '').trim();
+    const image = imageCandidates(raw)[0];
+    const fallback = Array.from(author || '?').slice(0, 1).join('');
+    if (image) return `<span class="feed-avatar-fallback">${escape(fallback)}</span><img src="${escape(image)}" alt="" loading="lazy" data-feed-avatar>`;
+    return escape(raw && !/[<>]/.test(raw) && Array.from(raw).length <= 8 ? raw : fallback);
+  }
+  byId('appHomeContent').addEventListener('error', event => {
+    if (event.target.matches?.('img[data-feed-avatar]')) event.target.remove();
+  }, true);
+  function renderFeedKnowledge(node, media) {
+    const id = node.id || node._id || '';
+    const title = node.name || node.label || node.title || '未命名知识';
+    const author = node.publisher?.displayName || node.publisher?.username || node.owner_name || node.created_by_name || node.owner_username || '';
+    const date = node.updated_at || node.created_at || '';
+    const description = String(node.description || node.desc_zh || '').trim();
+    const stats = node.engagement || node._interaction || {};
+    const safeCount = value => Math.max(0, Number(value) || 0);
+    const sources = imageCandidates([node.source_url, node.sourceUrl, node.url, node.website]).filter(url => { try { return ["http:", "https:"].includes(new URL(url).protocol); } catch { return false; } });
+    const source = sources[0];
+    const aliases = Array.isArray(node.aliases) ? node.aliases.filter(value => typeof value === 'string').slice(0, 4) : [];
+    return `<article class="for-you-card feed-knowledge-card"><header class="feed-knowledge-header"><button type="button" class="feed-author-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><div><strong data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</strong>${node.publisher?.id && Number(node.publisher.id) !== Number(window.authUser?.id) ? `<button type="button" class="feed-publisher-follow" data-follow-user="${Number(node.publisher.id)}">\u5173\u6ce8</button>` : ''}${date ? `<time datetime="${escape(date)}">${node.updated_at ? '更新于' : '发布于'} ${escape(shortDate(date))}</time>` : ''}</div><a class="feed-knowledge-permalink" href="${escape(nodeUrl(node))}" aria-label="打开知识详情"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></header><div class="feed-knowledge-body"><button type="button" class="for-you-card-title" data-home-node-id="${escape(id)}">${escape(title)}</button>${aliases.length ? `<p class="feed-knowledge-aliases">${aliases.map(escape).join(' · ')}</p>` : ''}${description ? `<div class="feed-knowledge-description"><p>${escape(description.slice(0, 280))}</p>${description.length > 280 ? `<details><summary>显示更多</summary><p>${escape(description.slice(280))}</p></details>` : ''}</div>` : ''}${media}${source ? `<a class="feed-source-card" href="${escape(source)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span><small>${escape(new URL(source).hostname)}</small><strong>${escape(source)}</strong></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ''}${knowledgeCardTags(node)}<footer class="feed-knowledge-footer"><button type="button" data-home-node-id="${escape(id)}" aria-label="????" title="??"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>${safeCount(node.viewCount)}</span></button><button type="button" data-home-node-id="${escape(id)}" aria-label="????" title="??"><i class="fa-regular fa-comment" aria-hidden="true"></i><span>${safeCount(stats.comments)}</span></button><button type="button" data-feed-like="${escape(id)}" aria-label="??" aria-pressed="false" title="??"><i class="fa-regular fa-heart" aria-hidden="true"></i><span>${safeCount(stats.likes)}</span></button><button type="button" data-feed-share="${escape(id)}" aria-label="??" title="??"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span>\u5206\u4eab</span></button></footer></div></article>`;
+  }
+  byId('appHomeContent').addEventListener('click', async event => {
+    const button = event.target.closest('[data-feed-like],[data-feed-share]');
+    if (!button) return;
+    event.stopPropagation();
+    const id = button.dataset.feedLike || button.dataset.feedShare;
+    if (button.hasAttribute('data-feed-share')) {
+      const node = homeNodes.find(item => String(item.id || item._id) === id);
+      if (!node) return;
+      window.openFriendShare?.(node);
+      return;
+    }
+    if (!window.authUser) { byId('homeDiscoveryLogin')?.click(); return; }
+    button.disabled = true;
+    try {
+      const liked = button.getAttribute('aria-pressed') === 'true';
+      const url = new URL(`/api/knowledge/${encodeURIComponent(id)}/like`, location.origin);
+      url.searchParams.set('db', window.getCurrentDbParam() || 'default');
+      const response = await fetch(url, { method: liked ? 'DELETE' : 'POST' });
+      if (!response.ok) throw Error('操作失败，请重试');
+      button.setAttribute('aria-pressed', String(!liked));
+      const count = button.querySelector('span');
+      count.textContent = String(Math.max(0, Number(count.textContent) + (liked ? -1 : 1)));
+    } catch (error) { button.title = error.message; }
+    finally { button.disabled = false; }
+  });
+  function moveFeedSlide(carousel, direction) {
+    const slides = [...carousel.querySelectorAll('.feed-carousel-slide')];
+    if (slides.length < 2) return;
+    const current = Math.max(0, slides.findIndex(slide => !slide.hidden));
+    const next = (current + direction + slides.length) % slides.length;
+    slides[current].querySelectorAll('video').forEach(video => video.pause());
+    slides.forEach((slide, index) => { slide.hidden = index !== next; });
+    carousel.querySelector('.feed-carousel-count').textContent = `${next + 1} / ${slides.length}`;
+  }
+  byId('appHomeContent').addEventListener('click', event => {
+    const button = event.target.closest('[data-feed-slide]');
+    if (!button) return;
+    event.stopPropagation();
+    moveFeedSlide(button.closest('.feed-carousel'), Number(button.dataset.feedSlide));
+  });
+  byId('appHomeContent').addEventListener('keydown', event => {
+    if (!event.target.matches('.feed-carousel') || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    moveFeedSlide(event.target, event.key === 'ArrowRight' ? 1 : -1);
+  });
   function homeWaterfallCard(node, index = 0) {
     const id = node.id || node._id || "";
     const title =
@@ -669,7 +752,7 @@
     const image = firstImage(node),
       video = firstVideo(node),
       cover = firstCover(node);
-    const author = node.owner_name || node.created_by_name || "";
+    const author = node.publisher?.displayName || node.publisher?.username || node.owner_name || node.created_by_name || "";
     const description = String(node.description || node.desc_zh || "").trim();
     const deferredMedia = (window.getCurrentDbParam() || 'default') === 'default';
     const picture =
@@ -678,7 +761,7 @@
         : video
           ? `<video src="${escape(video)}" muted playsinline preload="metadata"></video>`
           : "";
-    const likes = node._interaction?.likes;
+    const likes = Math.max(0, Number(node.engagement?.likes ?? node._interaction?.likes ?? 0) || 0);
     const palette =
       Array.from(String(id || title)).reduce(
         (hash, char) => (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0,
@@ -690,7 +773,7 @@
 
       <div class="for-you-card-content"><div class="for-you-card-heading">
         ${picture ? `<button type="button" class="for-you-card-title" title="${escape(title)}" data-home-node-id="${escape(id)}">${escape(title)}</button>` : ""}
-      </div>${author || likes !== undefined ? `<div class="for-you-card-meta">${author ? `<span class="for-you-card-author">${escape(author)}</span>` : ''}${likes !== undefined ? `<span class="for-you-card-stat"><i class="fa-regular fa-heart" aria-hidden="true"></i> ${Number(likes) || 0}</span>` : ''}</div>` : ''}</div>
+      </div><div class="for-you-card-meta"><button type="button" class="for-you-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><span class="for-you-card-author" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</span><span class="for-you-card-stat" title="${likes} \u4eba\u70b9\u8d5e"><i class="fa-regular fa-heart" aria-hidden="true"></i> ${likes >= 1000 ? (likes / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : likes}</span></div></div>
       ${picture ? '' : '</div>'}
     </article>`;
   }
@@ -1508,7 +1591,7 @@
         homeNodes = homeVisibleNodes = [...homeNodes, ...incoming];
         homeBusy = false;
         if (homeFeed === "for-you") window.homeWaterfall?.append(incoming.map(homeWaterfallCard).join(""));
-        else byId("appHomeContent")?.querySelector(".unified-feed-list")?.insertAdjacentHTML("beforeend", incoming.map(homeWaterfallCard).join(""));
+        else byId("appHomeContent")?.querySelector(".unified-feed-list")?.insertAdjacentHTML("beforeend", incoming.map(feedMediaCard).join(""));
         updateHomeInfiniteStatus();
       } else {
         homeNodes = homeVisibleNodes = (data.nodes || []).slice(
@@ -1559,7 +1642,7 @@
           : "For You · 为你推荐";
     if (homeFeed !== "for-you") {
     const feedTabs = `<nav class="unified-feed-tabs" aria-label="Feed">${[["news", "\u6700\u65b0"], ["popular", "\u6700\u70ed"]].map(([value, label]) => `<button type="button" data-home-feed="${value}" aria-current="${homeFeed === value ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`;
-    content.innerHTML = `<div class="unified-feed-layout"><aside class="unified-feed-sidebar"><h3>\u63a2\u7d22\u77e5\u8bc6</h3><button type="button" data-home-feed="news"># \u6700\u65b0\u53d1\u5e03</button><button type="button" data-home-feed="popular"># \u70ed\u95e8\u77e5\u8bc6</button></aside><section class="unified-feed-main">${feedTabs}<div class="unified-feed-list">${nodes.map(homeWaterfallCard).join('') || '<p class="app-home-empty">\u6682\u65e0\u77e5\u8bc6</p>'}</div><footer class="unified-feed-tail"><div data-home-infinite-status>${homeInfiniteStatus()}</div><div data-unified-feed-sentinel aria-hidden="true"></div></footer></section><aside class="unified-feed-sidebar unified-feed-community"><h3>\u77e5\u8bc6\u793e\u533a</h3><p>\u53d1\u73b0\u3001\u6574\u7406\u4e0e\u5206\u4eab\u77e5\u8bc6\u3002</p><hr><h3>\u672c\u9875\u77e5\u8bc6</h3>${nodes.slice(0, 5).map(node => `<button type="button" data-home-node-id="${escape(node.id || node._id || '')}">${escape(node.name || node.label || node.title || '\u672a\u547d\u540d')}</button>`).join('')}</aside></div>`;
+    content.innerHTML = `<div class="unified-feed-layout"><aside class="unified-feed-sidebar"><h3>\u63a2\u7d22\u77e5\u8bc6</h3><button type="button" data-home-feed="news"># \u6700\u65b0\u53d1\u5e03</button><button type="button" data-home-feed="popular"># \u70ed\u95e8\u77e5\u8bc6</button></aside><section class="unified-feed-main">${feedTabs}<div class="unified-feed-list">${nodes.map(feedMediaCard).join('') || '<p class="app-home-empty">\u6682\u65e0\u77e5\u8bc6</p>'}</div><footer class="unified-feed-tail"><div data-home-infinite-status>${homeInfiniteStatus()}</div><div data-unified-feed-sentinel aria-hidden="true"></div></footer></section><aside class="unified-feed-sidebar unified-feed-community"><h3>\u77e5\u8bc6\u793e\u533a</h3><p>\u53d1\u73b0\u3001\u6574\u7406\u4e0e\u5206\u4eab\u77e5\u8bc6\u3002</p><hr><h3>\u672c\u9875\u77e5\u8bc6</h3>${nodes.slice(0, 5).map(node => `<button type="button" data-home-node-id="${escape(node.id || node._id || '')}">${escape(node.name || node.label || node.title || '\u672a\u547d\u540d')}</button>`).join('')}</aside></div>`;
     if (scrollPanel) scrollPanel.scrollTop = scrollTop;
       observeUnifiedFeed();
       return;

@@ -149,7 +149,22 @@ export async function handleCoreKbRoutes(
   if (url.pathname === '/api/kb/discover/search' && method === 'GET') {
     const legacyUrl = new URL(url);
     legacyUrl.pathname = '/api/kb/entity_search';
-    return handleCoreKbRoutes(req, legacyUrl, method);
+    const response = await handleCoreKbRoutes(req, legacyUrl, method);
+    if (!response?.ok) return response;
+    const data = await response.json();
+    const authors = new Map<number, any>();
+    for (const node of data.nodes || []) {
+      const publisherRow = db.query("SELECT publisher_user_id FROM nodes WHERE id=?").get(node.id || node._id) as any;
+      const userId = Number(node.publisher_user_id || publisherRow?.publisher_user_id || node.owner_user_id);
+      if (!Number.isSafeInteger(userId) || userId <= 0) continue;
+      if (!authors.has(userId)) authors.set(userId, db.query(
+        'SELECT id, username, display_name, avatar FROM users WHERE id = ?',
+      ).get(userId));
+      const user = authors.get(userId);
+      if (user) node.publisher = { id: user.id, username: user.username,
+        displayName: user.display_name || user.username, avatar: user.avatar || '' };
+    }
+    return Response.json(data, { status: response.status, headers: response.headers });
   }
   const dbParam = (url.searchParams.get("db") || "").trim();
   const scopedProject =
@@ -3931,6 +3946,9 @@ export async function handleCoreKbRoutes(
           body.visibility === 'private' ? 'private' : 'public',
         ],
       );
+
+      const publishingUser = knowledgeContext.getStore()?.user;
+      if (publishingUser?.id) db.run('UPDATE nodes SET publisher_user_id=? WHERE id=?', [publishingUser.id, id]);
 
       if (taxonomy.hasCategories) {
         for (const categoryValue of taxonomy.categoryIds) {

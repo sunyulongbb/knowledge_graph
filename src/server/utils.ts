@@ -295,6 +295,7 @@ export function formatNode(row: any) {
     _id: row.id,
     visibility: row.visibility || 'public',
     owner_user_id: row.owner_user_id || null,
+    publisher_user_id: row.publisher_user_id || row.owner_user_id || null,
     creator_username: row.creator_username || '',
     updated_by_user_id: row.updated_by_user_id || null,
     can_edit: canAccessKnowledge(db, knowledgeContext.getStore()?.user || null, row.id, 'edit'),

@@ -1,0 +1,24 @@
+/* Shared visual refinement; uses existing theme tokens. */
+body { --ui-line:var(--border); }
+body :is(.btn,.kb-input,.kb-select){border-radius:8px}
+body .btn{box-shadow:none}
+body .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast)}
+body :is(.kb-input,.kb-select){border:1px solid var(--border);background:var(--surface-0)}
+body :is(.kb-input,.kb-select):focus{outline:2px solid color-mix(in srgb,var(--accent) 22%,transparent);outline-offset:1px;border-color:var(--accent)}
+body .application-card{border-radius:10px;border:1px solid var(--border);box-shadow:none;transition:border-color .15s,background .15s}
+body .application-card:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+#applicationHomePanel .home-top-header .app-home-search-form{background:var(--surface-1);border-radius:12px}
+body .home-discovery-nav button[aria-current=page]{color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface-0))}
+body .home-discovery-nav button{border-radius:8px}
+body .home-discovery-nav button[data-home-action=create]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface-0))}
+body .for-you-card{box-shadow:none;border-color:var(--border)}
+body .unified-feed-layout{background:var(--surface-0);color:var(--fg)}
+body .unified-feed-main,body .unified-feed-tabs,body .unified-feed-sidebar hr{border-color:var(--border)}
+body .unified-feed-tabs{background:color-mix(in srgb,var(--surface-0) 96%,transparent)}
+body .unified-feed-list .for-you-card{background:var(--surface-0);border-color:var(--border)}
+body .unified-feed-list .for-you-card:hover{background:var(--surface-1)}
+body .unified-feed-list :is(.for-you-card-title,.for-you-text-title),body .unified-feed-sidebar h3{color:var(--fg)}
+body .unified-feed-list .for-you-text-card{background:var(--surface-1);color:var(--fg)}
+body .unified-feed-sidebar button:hover{background:var(--surface-1)}
+body .unified-feed-list .for-you-card-media,body .unified-feed-list .for-you-card-media :is(img,video){background:var(--surface-1);border-color:var(--border)}
+@media(prefers-reduced-motion:reduce){body :is(.application-card,.home-discovery-nav button){transition:none}}

@@ -115,6 +115,7 @@
       byId('accountTabs').before(fixedProfile);
     }
     fixedProfile.replaceChildren(byId('accountSummary').querySelector('.account-profile-overview'));
+    window.refreshProfileSocial?.();
   }
   const profileTabs = {overview:'Overview',...sections};
   byId('userProfilePanel').prepend(byId('accountTabs'));
@@ -161,6 +162,23 @@
   }
   async function loadUserProfile() {
     const token = ++summaryVersion; listVersion++;
+    const profileId=Number(new URLSearchParams(location.search).get('profileUser'));
+    const other=profileId>0 && profileId!==Number(window.authUser?.id);
+    byId('userProfilePanel').classList.toggle('is-public-profile',other);
+    let publicHost=byId('publicUserProfile');
+    if(!publicHost){publicHost=document.createElement('section');publicHost.id='publicUserProfile';byId('userProfilePanel').append(publicHost);}
+    publicHost.hidden=!other;
+    if(other){
+      publicHost.textContent='正在加载用户资料…';
+      try{
+        const response=await fetch(`/api/social/profile/${profileId}`,{cache:'no-store'});
+        const data=await response.json();if(!response.ok)throw Error(data.error);
+        if(token!==summaryVersion)return;
+        const u=data.user;
+        publicHost.innerHTML=`<div class="public-profile-header"><div class="account-avatar">${avatar(u)}</div><div><h2>${escape(u.displayName||u.username)}</h2><p>@${escape(u.username)}</p><small>加入于 ${escape(String(u.createdAt||'').slice(0,10))}</small></div><button type="button" class="btn" data-follow-user="${u.id}" data-following="${data.following}">${data.mutual?'互相关注':data.following?'已关注':'关注'}</button></div><div class="public-profile-counts">${[['friends','好友'],['following','关注'],['followers','粉丝']].map(([key,label])=>`<span><strong>${Number(data.counts[key])||0}</strong> ${label}</span>`).join('')}</div>`;
+      }catch(error){if(token===summaryVersion)publicHost.textContent=error.message;}
+      return;
+    }
     byId('accountRecords').hidden = true; byId('btnProfileEdit').disabled = true;
     const retainedActions=byId('userProfilePanel').querySelector('.account-header-actions');
     if(retainedActions)byId('userProfilePanel').querySelector('.user-management-page__header').append(retainedActions);

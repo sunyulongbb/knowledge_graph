@@ -293,6 +293,7 @@ export class EnterpriseKnowledgeStore {
     const now = new Date().toISOString();
     const row: Doc = previous ? { ...previous, id, name: previous.labels, description: previous.descriptions } : {
       id, project_id: projectId, visibility: 'public', owner_user_id: user.id || null,
+      publisher_user_id: user.id || null,
       creator_username: user.username, created_at: now, name: '', description: '', aliases: {},
     };
     for (const key of ['link', 'pdf']) {

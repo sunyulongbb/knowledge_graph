@@ -1,4 +1,5 @@
 import { handleImageAssets } from './image-assets.ts';
+import { db } from '../db.ts';
 import { exportKnowledge, importKnowledge } from '../knowledge-archive.ts';
 import { knowledgeText, knowledgeTexts, knowledgeTextLanguage } from '../../shared/knowledge-text.ts';
 import { fetchWikipediaMarkdown } from '../wikipedia-import.ts';
@@ -510,6 +511,11 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
       }
       const resultNode = (node: Doc) => {
         const result = arangoNodeResponse(node, user);
+        const publisherId = Number(node.publisher_user_id || node.owner_user_id || project.owner_user_id);
+        const publisher = publisherId > 0 ? db.query('SELECT id,username,display_name,avatar FROM users WHERE id=?').get(publisherId) as Doc | null : null;
+        result.publisher_user_id = publisherId || null;
+        if (publisher) result.publisher = { id: publisher.id, username: publisher.username,
+          displayName: publisher.display_name || publisher.username, avatar: publisher.avatar || '' };
         if (!schema) return result;
         const classes = schema.classes.filter(cls => result.categoryIds.includes(cls.id));
         const ancestors = new Set<string>();
@@ -727,6 +733,11 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
           }, { status: action === 'comments' && method === 'POST' ? 201 : 200 });
         }
         if (['/api/kb/entity_search', '/api/kb/discover/search'].includes(path) && method === 'GET') {
+          await deps.store.query(database, `FOR doc IN entity
+            FILTER doc.publisher_user_id == null OR doc.publisher_user_id == 0
+            LET publisher = doc.owner_user_id != null AND doc.owner_user_id > 0 ? doc.owner_user_id : @owner
+            FILTER publisher != null AND publisher > 0
+            UPDATE doc WITH {publisher_user_id:publisher} IN entity`, {owner: project.owner_user_id || null});
           const discovery = path === '/api/kb/discover/search';
           const backend = discovery ? 'elasticsearch' : 'arangosearch';
           if (discovery && !deps.search) throw new KnowledgeStoreError('未配置 Elasticsearch 首页与检索服务', 503);
@@ -787,7 +798,13 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
             console.error(`${backend} search failed:`, error);
             throw new KnowledgeStoreError(discovery ? 'Elasticsearch 首页与检索服务暂时不可用，请检查同步器状态' : 'ArangoSearch 知识检索暂时不可用，请检查搜索视图', 503);
           }
-          return Response.json({ nodes: page.nodes.map(resultNode), total: page.total, ...('months' in page ? {months:page.months} : {}), searchBackend: backend }, { headers: { 'X-Knowledge-Search': backend } });
+          const cardMetadata = page.nodes.length ? await store.query(database, `FOR doc IN entity
+            FILTER (doc.sqlite_id || doc.id) IN @ids
+            RETURN {id:doc.sqlite_id || doc.id,publisher_user_id:doc.publisher_user_id,owner_user_id:doc.owner_user_id,
+              engagement:{likes:LENGTH(NOT_NULL(doc.interactions.likes,[])),comments:LENGTH(NOT_NULL(doc.interactions.comments,[])),shares:TO_NUMBER(NOT_NULL(doc.interactions.shareCount,0))}}`,
+            {ids:page.nodes.map((node:Doc)=>cleanKnowledgeId(node.sqlite_id || node.id))}) : [];
+          const metadata = new Map(cardMetadata.map(row=>[String(row.id),row]));
+          return Response.json({ nodes: page.nodes.map((node:Doc)=>resultNode({...node,...metadata.get(cleanKnowledgeId(node.sqlite_id || node.id))})), total: page.total, ...('months' in page ? {months:page.months} : {}), searchBackend: backend }, { headers: { 'X-Knowledge-Search': backend } });
         }
         if (path === '/api/kb/tags' && method === 'GET') {
           const parseTags = (raw: any): any[] => {
