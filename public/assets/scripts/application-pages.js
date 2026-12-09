@@ -111,7 +111,7 @@
     document.querySelectorAll("[data-home-feed]").forEach((button) => {
       if (
         window.kbViewMode === "app_home" &&
-        button.dataset.homeFeed === homeFeed
+        (button.hasAttribute("data-feed-menu") ? homeFeed !== "for-you" : button.dataset.homeFeed === homeFeed)
       )
         button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
@@ -1350,12 +1350,22 @@
     const drawStep = ((homeDrawCount - 1) % 10) + 1;
     return `<div class="app-inspiration-progress"><div><span>第 <strong>${drawStep}</strong> 抽</span><small>${drawStep}/10</small></div><div class="app-inspiration-progress-track">${Array.from({ length: 10 }, (_, index) => `<i class="${index < drawStep ? "is-active" : ""}"></i>`).join("")}</div></div>${inspirationCard(node)}<button type="button" class="btn app-inspiration-draw" data-home-inspire ${homeVisibleNodes.length ? "" : "disabled"}><i class="fa-solid fa-rotate" aria-hidden="true"></i> ${homeDrawCount > 1 ? "再抽一张" : "抽取画像"}</button>`;
   }
+  let feedObserver;
+  function observeUnifiedFeed() {
+    feedObserver?.disconnect();
+    const sentinel = byId("appHomeContent")?.querySelector("[data-unified-feed-sentinel]");
+    if (!sentinel || homeBusy || homeError || homeFeedExhausted || homePage * homeRequestSize() >= homeTotal) return;
+    feedObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { feedObserver.disconnect(); loadMoreHome(); }
+    }, { root: null, rootMargin: "300px" });
+    feedObserver.observe(sentinel);
+  }
   function homeInfiniteStatus() {
     if (homeBusy)
       return '<span role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 正在加载知识…</span>';
     if (homeError)
       return `<span role="alert">${escape(homeError)}</span><button class="btn" data-home-infinite-retry>重新加载</button>`;
-    if (homeFeedExhausted || homePage * homePageSize >= homeTotal)
+    if (homeFeedExhausted || homePage * homeRequestSize() >= homeTotal)
       return `<span role="status">${homeNodes.length ? "已经看完全部知识" : "暂无可推荐的知识"}</span>`;
     return '<button class="btn" data-home-load-more>加载更多</button>';
   }
@@ -1368,15 +1378,15 @@
     if (count)
       count.textContent = `共 ${homeTotal} 条 · 已加载 ${homeNodes.length} 条`;
     window.homeWaterfall?.update();
+    if (homeFeed !== "for-you") observeUnifiedFeed();
   }
   function loadMoreHome() {
     if (
       window.kbViewMode !== "app_home" ||
-      homeFeed !== "for-you" ||
       homeBusy ||
       homeError ||
       homeFeedExhausted ||
-      homePage * homePageSize >= homeTotal
+      homePage * homeRequestSize() >= homeTotal
     )
       return;
     void loadHomePage(homePage + 1, homeSelectedCategory, true);
@@ -1432,10 +1442,6 @@
     category = homeSelectedCategory,
     append = false,
   ) {
-    if (homeFeed === "popular") {
-      nextPage = 1;
-      append = false;
-    }
     if (!append && nextPage === 1 && homeFeed === "for-you")
       homeRecommendationSeed = crypto.randomUUID();
     if (
@@ -1501,7 +1507,8 @@
         homeFeedExhausted = !incoming.length;
         homeNodes = homeVisibleNodes = [...homeNodes, ...incoming];
         homeBusy = false;
-        window.homeWaterfall?.append(incoming.map(homeWaterfallCard).join(""));
+        if (homeFeed === "for-you") window.homeWaterfall?.append(incoming.map(homeWaterfallCard).join(""));
+        else byId("appHomeContent")?.querySelector(".unified-feed-list")?.insertAdjacentHTML("beforeend", incoming.map(homeWaterfallCard).join(""));
         updateHomeInfiniteStatus();
       } else {
         homeNodes = homeVisibleNodes = (data.nodes || []).slice(
@@ -1510,7 +1517,7 @@
         );
         homeBusy = false;
         renderHome();
-        void loadRemainingNews(version);
+
       }
     } catch (error) {
       if (version !== homeVersion) return;
@@ -1521,6 +1528,7 @@
     }
   }
   function renderHome(nodes = homeVisibleNodes) {
+    feedObserver?.disconnect();
     window.homeTopNavigation?.setSelected(homeSelectedCategory);
     window.newsTimelineLayout?.destroy();
     window.homeWaterfall?.destroy();
@@ -1549,15 +1557,11 @@
         : homeFeed === "news"
           ? "News · 最新发布"
           : "For You · 为你推荐";
-    if (homeFeed === "news") {
-      content.innerHTML = `<section class="home-news-board"><div class="home-news-timeline">${homeNewsTimeline(nodes)}</div>${homeError ? homePagination() : ""}</section>`;
-      if (scrollPanel) scrollPanel.scrollTop = scrollTop;
-      window.newsTimelineLayout?.mount(content);
-      return;
-    }
-    if (homeFeed === "popular") {
-      content.innerHTML = `<section class="home-popular-board" aria-label="热门知识排行榜"><div class="home-popular-list">${nodes.slice(0, 30).map(homePopularRow).join("") || (!homeBusy && !homeError ? '<p class="home-popular-status">暂无热门知识</p>' : "")}</div>${homePagination()}</section>`;
-      if (scrollPanel) scrollPanel.scrollTop = scrollTop;
+    if (homeFeed !== "for-you") {
+    const feedTabs = `<nav class="unified-feed-tabs" aria-label="Feed">${[["news", "\u6700\u65b0"], ["popular", "\u6700\u70ed"]].map(([value, label]) => `<button type="button" data-home-feed="${value}" aria-current="${homeFeed === value ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`;
+    content.innerHTML = `<div class="unified-feed-layout"><aside class="unified-feed-sidebar"><h3>\u63a2\u7d22\u77e5\u8bc6</h3><button type="button" data-home-feed="news"># \u6700\u65b0\u53d1\u5e03</button><button type="button" data-home-feed="popular"># \u70ed\u95e8\u77e5\u8bc6</button></aside><section class="unified-feed-main">${feedTabs}<div class="unified-feed-list">${nodes.map(homeWaterfallCard).join('') || '<p class="app-home-empty">\u6682\u65e0\u77e5\u8bc6</p>'}</div><footer class="unified-feed-tail"><div data-home-infinite-status>${homeInfiniteStatus()}</div><div data-unified-feed-sentinel aria-hidden="true"></div></footer></section><aside class="unified-feed-sidebar unified-feed-community"><h3>\u77e5\u8bc6\u793e\u533a</h3><p>\u53d1\u73b0\u3001\u6574\u7406\u4e0e\u5206\u4eab\u77e5\u8bc6\u3002</p><hr><h3>\u672c\u9875\u77e5\u8bc6</h3>${nodes.slice(0, 5).map(node => `<button type="button" data-home-node-id="${escape(node.id || node._id || '')}">${escape(node.name || node.label || node.title || '\u672a\u547d\u540d')}</button>`).join('')}</aside></div>`;
+    if (scrollPanel) scrollPanel.scrollTop = scrollTop;
+      observeUnifiedFeed();
       return;
     }
     content.innerHTML = `
