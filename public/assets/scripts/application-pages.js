@@ -672,7 +672,7 @@
     const id = node.id || node._id || '';
     const title = node.name || node.label || node.title || '未命名知识';
     const poster = firstCover(node);
-    const media = items.length ? `<div class="feed-carousel" role="region" aria-label="${escape(title)}的媒体" tabindex="0"><div class="feed-carousel-track">${items.map((item, index) => `<div class="feed-carousel-slide" role="group" aria-label="${index + 1} / ${items.length}" ${index ? 'hidden' : ''}>${item.kind === 'video' ? `<video src="${escape(item.url)}" ${poster ? `poster="${escape(poster)}"` : ''} controls playsinline preload="none"></video>` : `<img src="${escape(item.url)}" alt="${escape(title)} · ${index + 1}" loading="lazy" decoding="async">`}</div>`).join('')}</div>${items.length > 1 ? `<button type="button" class="feed-carousel-prev" data-feed-slide="-1" aria-label="上一项媒体"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="feed-carousel-next" data-feed-slide="1" aria-label="下一项媒体"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="feed-carousel-count" aria-live="polite">1 / ${items.length}</span>` : ''}</div>` : "";
+    const media = items.length ? `<div class="feed-carousel" role="region" aria-label="${escape(title)}的媒体" tabindex="0"><div class="feed-carousel-track">${items.map((item, index) => `<div class="feed-carousel-slide" role="group" aria-label="${index + 1} / ${items.length}" ${index ? 'hidden' : ''}>${item.kind === 'video' ? `<video src="${escape(item.url)}" ${poster ? `poster="${escape(poster)}"` : ''} controls playsinline preload="${index ? 'none' : 'metadata'}"></video>` : `<img src="${escape(item.url)}" alt="${escape(title)} · ${index + 1}" loading="lazy" decoding="async">`}</div>`).join('')}</div>${items.length > 1 ? `<button type="button" class="feed-carousel-prev" data-feed-slide="-1" aria-label="上一项媒体"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="feed-carousel-next" data-feed-slide="1" aria-label="下一项媒体"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="feed-carousel-count" aria-live="polite">1 / ${items.length}</span>` : ''}</div>` : "";
     return renderFeedKnowledge(node, media);
   }
   function feedPublisherAvatar(publisher, author) {
@@ -730,6 +730,7 @@
     const next = (current + direction + slides.length) % slides.length;
     slides[current].querySelectorAll('video').forEach(video => video.pause());
     slides.forEach((slide, index) => { slide.hidden = index !== next; });
+    slides[next].querySelectorAll('video').forEach(video => { if (video.preload === 'none') { video.preload = 'metadata'; video.load?.(); } });
     carousel.querySelector('.feed-carousel-count').textContent = `${next + 1} / ${slides.length}`;
   }
   byId('appHomeContent').addEventListener('click', event => {
