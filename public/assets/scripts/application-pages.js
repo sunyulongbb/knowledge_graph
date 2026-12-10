@@ -744,6 +744,19 @@
     event.preventDefault();
     moveFeedSlide(event.target, event.key === 'ArrowRight' ? 1 : -1);
   });
+  let recommendationLayout = 'masonry';
+  try { recommendationLayout = localStorage.getItem('kb:recommendation-layout') === 'list' ? 'list' : 'masonry'; } catch {}
+  function recommendationContext(node) {
+    const categories = value => {
+      const raw = value.categoryIds || value.categories || value.class_ids || value.classes;
+      return Array.isArray(raw) ? raw.map(item => String(item && typeof item === 'object' ? item.id : item)).filter(Boolean) : [];
+    };
+    const ids = new Set(categories(node));
+    const related = homeVisibleNodes.filter(item => String(item.id || item._id) !== String(node.id || node._id) && categories(item).some(id => ids.has(id))).slice(0, 2);
+    const labels = Array.isArray(node.categoryLabels) ? node.categoryLabels : Array.isArray(node.classes) ? node.classes.map(item => item?.name) : [];
+    const category = labels.filter(Boolean).join(' / ') || node.classLabel || '';
+    return `${category ? `<p class="recommendation-category">${escape(category)}</p>` : ''}${related.length ? `<div class="recommendation-related"><small>同类知识</small>${related.map(item => `<button type="button" data-home-node-id="${escape(item.id || item._id)}">${escape(item.name || item.label || item.id)}</button>`).join('')}</div>` : ''}`;
+  }
   function homeWaterfallCard(node, index = 0) {
     const id = node.id || node._id || "";
     const title =
@@ -1711,7 +1724,13 @@
     if(window.kbViewMode !== 'app_home')return;
     const scope=(window.getCurrentDbParam() || 'default') + ':' + readHomeFeed() + ':' + (window.authUser?.id || 'anonymous');
     if(homeInitialRequests.has(scope))return homeInitialRequests.get(scope);
-    const request=loadHomeInitial();
+    const request=loadHomeInitial().catch(error => {
+      console.error('Recommendation page failed to render', error);
+      if(window.kbViewMode !== 'app_home') return;
+      homeBusy=false;
+      homeError='知识加载失败，请重试';
+      byId('appHomeContent').innerHTML=`<div class="app-home-empty" role="alert"><p>${escape(homeError)}</p><button type="button" class="btn" data-home-initial-retry>重新加载</button></div>`;
+    });
     homeInitialRequests.set(scope,request);
     const finish=()=>{if(homeInitialRequests.get(scope)===request)homeInitialRequests.delete(scope);};
     request.then(finish,finish);
@@ -1831,6 +1850,7 @@
     true,
   );
   byId("applicationHomePanel").addEventListener("click", (event) => {
+    if(event.target.closest('[data-home-initial-retry]')) { void window.loadApplicationHome(); return; }
     const layoutButton = event.target.closest('[data-recommendation-layout]');
     if(layoutButton){
       recommendationLayout = layoutButton.dataset.recommendationLayout === 'list' ? 'list' : 'masonry';
