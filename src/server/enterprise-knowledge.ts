@@ -589,7 +589,7 @@ export class EnterpriseKnowledgeStore {
     const maximum = Math.max(1, Math.min(1000, Math.floor(limit) || 500));
     const access = READ_FILTER.replace(/\bdoc\b/g, 'neighbor');
     const rows = await this.query(database, `WITH entity
-      FOR neighbor, edge, path IN 1..2 ANY @vertex link
+      FOR neighbor, edge, path IN 1..1 ANY @vertex link
       PRUNE blocked = neighbor == null OR (edge != null AND edge._from == edge._to) OR NOT (${access})
       OPTIONS { order: 'bfs', uniqueVertices: 'path', uniqueEdges: 'path' }
       FILTER NOT blocked AND neighbor._id != @vertex

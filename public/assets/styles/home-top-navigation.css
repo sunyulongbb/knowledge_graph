@@ -1,10 +1,10 @@
 .home-top-header { position:relative; background:var(--surface-0); color:var(--fg); }
 .home-top-header[hidden] { display:none !important; }
 #homeTopHeader #appHomeSearchForm { display:flex; }
-.home-top-masthead { display:flex; justify-content:center; padding:22px 32px 8px; }
-#applicationHomePanel .home-top-header .app-home-search-form { width:min(600px,100%); min-height:44px; margin:0; padding:2px 12px 2px 16px; gap:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-1); box-shadow:none; }
-#applicationHomePanel .home-top-header .app-home-search-form input { width:100%; min-height:36px; font-size:13px; }
-#applicationHomePanel .home-top-header .app-home-search-form .btn { min-height:32px; padding:5px; background:transparent; color:var(--fg); border-radius:0; }
+.home-top-masthead { display:flex; justify-content:center; padding:6px 24px 4px; }
+#applicationHomePanel .home-top-header .app-home-search-form { width:min(320px,100%); min-height:30px; margin:0; padding:0 6px 0 10px; gap:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface-1); box-shadow:none; }
+#applicationHomePanel .home-top-header .app-home-search-form input { width:100%; min-height:28px; padding-block:2px; font-size:12px; }
+#applicationHomePanel .home-top-header .app-home-search-form .btn { min-height:28px; padding:4px; background:transparent; color:var(--fg); border-radius:0; }
 .home-top-categories { position:sticky; top:0; z-index:30; display:flex; align-items:stretch; flex-wrap:wrap; justify-content:space-between; gap:0 12px; padding:0 32px; background:var(--surface-0); color:var(--fg); border-bottom:1px solid var(--border-strong); }
 .home-top-categories[hidden] { display:none !important; }
 .home-top-categories > button, .home-top-category-root > summary { display:flex; align-items:center; gap:12px; padding:16px 0; border:0; border-bottom:3px solid transparent; background:none; color:inherit; font:inherit; font-size:14px; font-weight:650; cursor:pointer; list-style:none; }

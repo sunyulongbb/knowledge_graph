@@ -6,10 +6,12 @@
     return node;
   };
   const label = (node) => node.name || node.label_zh || node.label || node.id || '未命名实体';
+  let stopGallery = () => {};
   window.renderKnowledgeRelations = function (insights, center, fallback) {
     const section = document.getElementById('detailIncomingRelations');
     const host = document.getElementById('detailIncomingRelationGroups');
     if (!section || !host || !insights) return false;
+    stopGallery();
     host.replaceChildren(); section.hidden = false;
     const title = document.getElementById('detailRelationHeading');
     const status = document.getElementById('detailIncomingRelationStatus');
@@ -49,7 +51,7 @@
       let candidate = item.node.thumbnail || item.node.image || item.node.image_url || item.node.images?.[0] || '';
       if (typeof candidate === 'object') candidate = candidate.url || candidate.src || '';
       let imageUrl = ''; try { const url = new URL(candidate, location.origin); if (candidate && ['http:','https:'].includes(url.protocol)) imageUrl = url.href; } catch {}
-      const placeholder = element('span','relation-gallery-placeholder',label(item.node).slice(0,1));
+      const placeholder = element('span','relation-gallery-placeholder',label(item.node));
       if (imageUrl) { const image = document.createElement('img'); image.src=imageUrl; image.alt=label(item.node); image.loading='lazy'; image.addEventListener('error',()=>image.replaceWith(placeholder),{once:true}); media.append(image); } else media.append(placeholder);
       card.append(media, heading);
       if (item.node.description) card.append(element('p', 'relation-card-description', item.node.description));
@@ -73,27 +75,115 @@
       card.append(details, nodeButton(item.node, 'relation-more', '查看实体'));
       return card;
     });
-    let selected = '', pageIndex = 0;
-    const pageSize = 8, tabs = element('div','relation-gallery-tabs');
-    tabs.setAttribute('aria-label','推荐分类');
-    const typeOf = item => item.node.typeLabel || item.node.ontology?.name || '实体';
-    const categories = [...new Set(recommendations.map(typeOf))];
-    const controls = element('div','relation-gallery-controls');
-    const previous = element('button','relation-gallery-arrow','‹'), next = element('button','relation-gallery-arrow','›');
-    previous.type=next.type='button'; previous.setAttribute('aria-label','上一页推荐');next.setAttribute('aria-label','下一页推荐');
-    const indicators = element('div','relation-gallery-indicators');
-    const statusText=element('span','relation-gallery-status'); statusText.setAttribute('aria-live','polite');
+    const selections = new Map();
+    let selected = '', selectedRelation = '', playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hovering = false, focused = false, frame = 0, last = 0, direction = 1;
+    const tabs = element('div', 'relation-gallery-tabs');
+    tabs.setAttribute('aria-label', '\u63a8\u8350\u5206\u7c7b');
+    const typeOf = item => item.node.typeLabel || item.node.ontology?.name || '\u5b9e\u4f53';
+    const controls = element('div', 'relation-gallery-controls');
+    const previous = element('button', 'relation-gallery-arrow', '\u2039');
+    const next = element('button', 'relation-gallery-arrow', '\u203a');
+    const toggle = element('button', 'relation-gallery-play');
+    previous.type = next.type = toggle.type = 'button';
+    previous.setAttribute('aria-label', '\u5411\u5de6\u6eda\u52a8');
+    next.setAttribute('aria-label', '\u5411\u53f3\u6eda\u52a8');
+    const galleryStatus = element('span', 'relation-gallery-status');
+    const syncToggle = () => {
+      toggle.textContent = playing ? '\u6682\u505c\u81ea\u52a8\u6eda\u52a8' : '\u64ad\u653e\u81ea\u52a8\u6eda\u52a8';
+      toggle.setAttribute('aria-pressed', String(playing));
+    };
+    toggle.onclick = () => { playing = !playing; syncToggle(); };
+    const move = amount => { playing = false; syncToggle(); grid.scrollBy({left:amount, behavior:'smooth'}); };
+    previous.onclick = () => move(-grid.clientWidth * .7);
+    next.onclick = () => move(grid.clientWidth * .7);
+    const facets = new Map();
+    const valuesByItem = recommendations.map(item => {
+      const values = new Map();
+      for (const attribute of item.attributes || []) {
+        if (attribute.snaktype && attribute.snaktype !== 'value') continue;
+        const key = attribute.property;
+        if (!key) continue;
+        if (!facets.has(key)) facets.set(key, {name:attribute.property_label_zh || key, choices:new Map()});
+        const facet = facets.get(key);
+        for (const value of (Array.isArray(attribute.value) ? attribute.value : [attribute.value])) {
+          if (value == null) continue;
+          let text, identity;
+          if (typeof value === 'object') {
+            text = value.entity_label_zh || value.label_zh || value.label || value.name || value.text || value.time || value.amount || value.id;
+            identity = value.id || text;
+          } else text = identity = String(value);
+          if (!text || !identity) continue;
+          identity = String(identity); text = String(text);
+          if (!values.has(key)) values.set(key, new Set());
+          values.get(key).add(identity); facet.choices.set(identity, text);
+        }
+      }
+      return values;
+    });
+    const matches = (index, except) => [...selections].every(([key,value]) => key === except || valuesByItem[index].get(key)?.has(value));
     function draw() {
-      const visible = cards.filter((_,i)=>!selected || typeOf(recommendations[i])===selected);
-      const pages = Math.max(1,Math.ceil(visible.length/pageSize));pageIndex=Math.min(pageIndex,pages-1);
-      cards.forEach(card=>{card.hidden=true});visible.slice(pageIndex*pageSize,(pageIndex+1)*pageSize).forEach(card=>{card.hidden=false});
-      previous.disabled=pageIndex===0;next.disabled=pageIndex===pages-1;statusText.textContent=`${pageIndex+1} / ${pages}`;
-      indicators.replaceChildren();for(let i=0;i<pages;i++){const dot=element('button','relation-gallery-indicator');dot.type='button';dot.setAttribute('aria-label',`第 ${i+1} 页`);dot.setAttribute('aria-current',String(i===pageIndex));dot.onclick=()=>{pageIndex=i;draw()};indicators.append(dot)}
-      tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===selected)));
+      cards.forEach((card, i) => { card.hidden = !matches(i); });
+      grid.scrollLeft = 0; direction = 1;
+      galleryStatus.textContent = String(cards.filter(card => !card.hidden).length) + ' \u6761';
+      updateFilters();
     }
-    for(const category of ['',...categories]) {const button=element('button','relation-gallery-tab');button.type='button';button.dataset.category=category;const icon=element('i',category?'fa-solid fa-tag':'fa-solid fa-list');icon.setAttribute('aria-hidden','true');button.append(icon,document.createTextNode(category||'全部'));button.onclick=()=>{selected=category;pageIndex=0;draw()};tabs.append(button)}
-    previous.onclick=()=>{pageIndex--;draw()};next.onclick=()=>{pageIndex++;draw()};
-    cards.forEach(card=>grid.append(card));controls.append(previous,indicators,statusText,next);host.append(tabs,controls,grid);draw();
+    const filterUpdates = [];
+    const matchesType = item => !selected || typeOf(item) === selected;
+    const matchesRelation = item => !selectedRelation || (item.relations || []).some(relation => String(relation.propertyId || relation.propertyName) === selectedRelation);
+    function dropdown(title, choices, getValue, setValue, countFor) {
+      const menu = element('details', 'relation-filter');
+      const summary = element('summary', 'relation-filter-trigger');
+      const panel = element('div', 'relation-filter-panel');
+      const rows = [];
+      for (const [value, name] of [['', '\u5168\u90e8'], ...choices]) {
+        const button = element('button', 'relation-filter-option'); button.type = 'button';
+        const total = element('small', ''); button.append(element('span', '', name), total);
+        button.onclick = () => { setValue(value); menu.open = false; draw(); };
+        panel.append(button); rows.push({value, name, button, total});
+      }
+      filterUpdates.push(() => {
+        const current = getValue(); summary.textContent = choices.find(([value]) => value === current)?.[1] || title;
+        menu.classList.toggle('is-selected', Boolean(current));
+        rows.forEach(row => { const amount = countFor(row.value); row.total.textContent = String(amount); row.button.disabled = amount === 0 && row.value !== ''; row.button.setAttribute('aria-pressed', String(current === row.value)); });
+      });
+      menu.addEventListener('toggle', () => { if (menu.open) tabs.querySelectorAll('details').forEach(other => { if (other !== menu) other.open = false; }); });
+      menu.addEventListener('keydown', event => { if (event.key === 'Escape') { menu.open = false; summary.focus(); } });
+      menu.append(summary, panel); tabs.append(menu);
+    }
+    function updateFilters() { filterUpdates.forEach(update => update()); }
+    const topFacets = [...facets].filter(([, facet]) => facet.choices.size > 0)
+      .sort((a, b) => b[1].choices.size - a[1].choices.size || String(a[1].name).localeCompare(String(b[1].name), 'zh-CN'))
+      .slice(0, 5);
+    for (const [key, facet] of topFacets) {
+      dropdown(facet.name, [...facet.choices].sort((a,b) => a[1].localeCompare(b[1])), () => selections.get(key) || '', value => { if (value) selections.set(key,value); else selections.delete(key); }, value => recommendations.filter((_,index) => matches(index,key) && (!value || valuesByItem[index].get(key)?.has(value))).length);
+    }
+    const reset = element('button', 'relation-gallery-reset', '\u67e5\u770b\u6240\u6709 ' + recommendations.length);
+    reset.type = 'button'; reset.onclick = () => { selections.clear(); draw(); };
+    tabs.append(reset);
+    grid.tabIndex = 0;
+    grid.setAttribute('aria-label', '\u76f8\u5173\u63a8\u8350\uff0c\u53ef\u6c34\u5e73\u6eda\u52a8');
+    grid.addEventListener('mouseenter', () => { hovering = true; });
+    grid.addEventListener('mouseleave', () => { hovering = false; });
+    grid.addEventListener('focusin', () => { focused = true; });
+    grid.addEventListener('focusout', event => { focused = grid.contains(event.relatedTarget); });
+    grid.addEventListener('touchstart', () => { playing = false; syncToggle(); }, {passive:true});
+    cards.forEach(card => grid.append(card));
+    controls.append(previous, toggle, galleryStatus, next); host.append(tabs, controls, grid);
+    syncToggle(); draw();
+    function animate(time) {
+      if (!grid.isConnected) return;
+      const delta = Math.min(time - (last || time), 50); last = time;
+      const max = grid.scrollWidth - grid.clientWidth;
+      if (playing && !hovering && !focused && !tabs.querySelector('details[open]') && !document.hidden && max > 1 && grid.getBoundingClientRect().bottom > 0 && grid.getBoundingClientRect().top < innerHeight) {
+        grid.scrollLeft += direction * delta * .035;
+        if (grid.scrollLeft >= max - 1) direction = -1;
+        else if (grid.scrollLeft <= 0) direction = 1;
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
+    stopGallery = () => cancelAnimationFrame(frame);
     if (insights.truncated) host.append(element('p', 'relation-limit-note', '当前推荐基于已分析的部分关联数据。'));
     return true;
   };

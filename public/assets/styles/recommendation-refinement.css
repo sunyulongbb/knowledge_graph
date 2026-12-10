@@ -9,9 +9,9 @@ body.home-recommendation-active .home-discovery-nav button>span{font-size:13px;f
 body.home-recommendation-active .home-discovery-nav button[aria-current=page]{background:color-mix(in srgb,var(--accent) 8%,var(--surface-0));color:var(--accent);font-weight:600}
 body.home-recommendation-active .home-pinned-types{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 body.home-recommendation-active .home-pinned-types button{font-size:12px;color:var(--muted);min-height:32px}
-body.home-recommendation-active .home-top-masthead{padding:12px 24px 8px;justify-content:center}
-body.home-recommendation-active #applicationHomePanel .home-top-header .app-home-search-form{min-height:36px;border-radius:7px;background:var(--surface-1);width:min(560px,100%);box-shadow:none}
-body.home-recommendation-active #appHomeSearchForm input{min-height:30px;font-size:13px}
+body.home-recommendation-active .home-top-masthead{padding:6px 24px 4px;justify-content:center}
+body.home-recommendation-active #applicationHomePanel .home-top-header .app-home-search-form{min-height:30px;border-radius:7px;background:var(--surface-1);width:min(320px,100%);box-shadow:none}
+body.home-recommendation-active #appHomeSearchForm input{min-height:28px;font-size:12px}
 body.home-recommendation-active .home-top-categories{justify-content:flex-start;gap:0 22px;padding-inline:24px;border-bottom:1px solid var(--border)}
 body.home-recommendation-active .home-top-categories>button,body.home-recommendation-active .home-top-category-root>summary{font-size:13px;padding-block:10px;gap:7px;border-bottom-width:2px;font-weight:500}
 body.home-recommendation-active .home-top-category-dropdown{padding:20px 24px;box-shadow:0 6px 12px #00000008}
@@ -32,4 +32,4 @@ body.home-recommendation-active .knowledge-pinned-track strong{font-size:12px;fo
 .recommendation-related{display:flex;align-items:baseline;gap:5px 8px;flex-wrap:wrap;margin-top:7px;font-size:11px}
 .recommendation-related small{color:var(--muted);font-size:10px}
 .for-you-card .recommendation-related button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none;color:var(--muted);padding:0;font:inherit;font-size:11px;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
-@media(max-width:680px){body.home-recommendation-active .home-top-masthead{padding:10px 12px 6px}body.home-recommendation-active .home-top-categories{padding-inline:12px;gap:0 16px}body.home-recommendation-active .knowledge-pinned-cover{width:56px;height:56px}body.home-recommendation-active .knowledge-pinned-track>button{flex-basis:76px}}
+@media(max-width:680px){body.home-recommendation-active .home-top-masthead{padding:6px 12px 4px}body.home-recommendation-active .home-top-categories{padding-inline:12px;gap:0 16px}body.home-recommendation-active .knowledge-pinned-cover{width:56px;height:56px}body.home-recommendation-active .knowledge-pinned-track>button{flex-basis:76px}}

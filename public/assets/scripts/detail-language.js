@@ -42,6 +42,20 @@
       const value = document.createElement('span');
       const content = localized(current, field, language);
       value.textContent = content || (language === 'zh' ? `暂无中文${missing}` : `No English ${field === 'labels' ? 'name' : field === 'descriptions' ? 'description' : 'aliases'}`);
+      if (field === 'descriptions' && content) {
+        value.replaceChildren();
+        let offset = 0;
+        for (const match of content.matchAll(/(?:^|[\s*])#([\p{L}\p{M}\p{N}_\u00B7\u2027\u30FB\u0387\-]+)/gu)) {
+          const start = match.index + match[0].indexOf('#');
+          value.append(document.createTextNode(content.slice(offset, start)));
+          const chip = document.createElement('span');
+          chip.className = 'detail-alias-chip';
+          chip.textContent = '#' + match[1];
+          value.append(chip);
+          offset = start + match[1].length + 1;
+        }
+        value.append(document.createTextNode(content.slice(offset)));
+      }
       if (field === 'aliases_by_language' && content) {
         value.className = 'detail-alias-chips';
         value.replaceChildren();

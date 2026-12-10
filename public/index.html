@@ -86,7 +86,7 @@
   </script>
   <link rel="stylesheet" href="/assets/styles/app.css?v=20261120-category-hierarchy" />
   <link rel="stylesheet" href="/assets/styles/home-discovery.css?v=20261125-detail-graph" />
-  <link rel="stylesheet" href="/assets/styles/home-top-navigation.css?v=20261204-theme-accent" />
+  <link rel="stylesheet" href="/assets/styles/home-top-navigation.css?v=20261210-compact-search" />
   <link rel="stylesheet" href="/assets/styles/shorts-page.css?v=20261127-image-caption" />
   <link rel="stylesheet" href="/assets/styles/knowledge-card-tags.css?v=20261111-1" />
   <link rel="stylesheet" href="/assets/styles/search-trends.css?v=20261116-search-polish" />
@@ -1997,7 +1997,7 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/styles/ontology-workspace.css?v=20261116-default-menu" />
-<link rel="stylesheet" href="/assets/styles/relation-gallery.css?v=20261120-gallery">
+<link rel="stylesheet" href="/assets/styles/relation-gallery.css?v=20261210-filters">
 <link rel="stylesheet" href="/assets/styles/knowledge-image-viewer.css?v=20261124">
 <script defer src="/assets/scripts/knowledge-image-viewer.js?v=20261124"></script>
 <link rel="stylesheet" href="/assets/styles/knowledge-figure.css?v=20261126-thumbnail-drag-ux">
@@ -2005,7 +2005,7 @@
 <link rel="stylesheet" href="/assets/styles/unified-feed.css?v=20261209-compact-media">
 <link rel="stylesheet" href="/assets/styles/system-ui.css?v=20261209-3">
 <link rel="stylesheet" href="/assets/styles/social.css?v=4">
-<link rel="stylesheet" href="/assets/styles/recommendation-refinement.css?v=3">
+<link rel="stylesheet" href="/assets/styles/recommendation-refinement.css?v=4">
 </head>
 
 <body>
@@ -2687,6 +2687,10 @@
               <form id="attrForm" class="wd-attr-form">
                 <div class="wd-attr-edit-row">
                   <div class="wd-prop-cell">
+                    <label for="attrCustomName">????</label>
+                    <input id="attrCustomName" class="wd-input" placeholder="????????????????" />
+                    <label for="attrCustomValueType">???</label>
+                    <select id="attrCustomValueType" class="wd-input"><option value="wikibase-item">???????</option><option value="string">??</option></select>
                     <div id="attrPropPicker" class="wd-prop-picker">
                       <select id="attrPropPickerList" size="1" class="wd-prop-list"></select>
                     </div>

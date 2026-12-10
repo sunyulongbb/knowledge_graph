@@ -62,7 +62,7 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
   const geographicSearch = new GeographicKnowledgeSearch(deps.store);
   return async (req: Request, url: URL, method: string): Promise<Response | null> => {
     if (!enterpriseKnowledgeEnabled() || (!enterpriseKnowledgePath(url.pathname) && !(method === 'GET' && schemaReadPaths.has(url.pathname))
-      && !(method === 'POST' && ['/api/kb/classes/import', '/api/kb/ontologies/import', '/api/kb/properties/from-knowledge'].includes(url.pathname))
+      && !(method === 'POST' && ['/api/kb/ontologies', '/api/kb/classes/import', '/api/kb/ontologies/import', '/api/kb/properties/from-knowledge'].includes(url.pathname))
       && !(method === 'DELETE' && ['/api/kb/ontologies/clear', '/api/kb/ontologies', '/api/kb/classes/clear'].includes(url.pathname))
       && !(['POST', 'DELETE'].includes(method) && propertyWritePaths.has(url.pathname)))) return null;
     try {
@@ -250,6 +250,30 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
           if (existing) return existing;
           const row = { id: `class/${crypto.randomUUID()}`, name, parent_id: parent, project_id: Number(project.id), description: '', sort_order: schema.classes.length + 1 };
           schema.classes.push(row);
+          const { body } = await store.client.database(database, '/_api/document/knowledge_schema?overwriteMode=replace', {
+            method: 'POST', headers: { 'x-arango-trx-id': trx }, body: JSON.stringify([{ _key: 'definitions', ...schema }]),
+          });
+          if (!Array.isArray(body) || body.some(item => item.error)) throw new Error('分类保存失败');
+          return row;
+        }, ['knowledge_schema']);
+        return Response.json({ ...result, parent: result.parent_id, label: result.name });
+      }
+      if (path === '/api/kb/ontologies' && method === 'POST') {
+        const current = loggedIn();
+        if (!deps.canCreate(current, project)) throw new KnowledgeStoreError('需要应用成员权限才能创建分类', 403);
+        const input = await req.json() as Doc;
+        const name = typeof input.name === 'string' ? input.name.trim() : '';
+        if (!name || name.length > 100) throw new KnowledgeStoreError('分类名称不能为空且最多 100 字');
+        const parent = input.parent_id || null;
+        await store.ensureImportSchema(database);
+        const result = await store.transaction(database, async trx => {
+          const seed = await store.importSchema(database, trx) || deps.getSchema?.(project);
+          const schema = structuredClone({ classes: seed?.classes || [], ontologies: seed?.ontologies || [], properties: seed?.properties || [], ontology_properties: seed?.ontology_properties || [] });
+          if (parent && !schema.ontologies.some(row => row.id === parent)) throw new KnowledgeStoreError('父分类不存在');
+          const existing = schema.ontologies.find(row => (row.parent_id || null) === parent && row.name === name);
+          if (existing) return existing;
+          const row = { id: `ontology/${crypto.randomUUID()}`, name, parent_id: parent, project_id: Number(project.id), description: String(input.description || '').trim(), alias: [name], color: input.color || null, display_shape: ['rectangle', 'rounded', 'circle', 'diamond', 'hexagon'].includes(input.display_shape) ? input.display_shape : 'rectangle', status: 'active', sort_order: Math.max(0, ...schema.ontologies.filter(item => (item.parent_id || null) === parent).map(item => Number(item.sort_order) || 0)) + 1 };
+          schema.ontologies.push(row);
           const { body } = await store.client.database(database, '/_api/document/knowledge_schema?overwriteMode=replace', {
             method: 'POST', headers: { 'x-arango-trx-id': trx }, body: JSON.stringify([{ _key: 'definitions', ...schema }]),
           });
@@ -924,7 +948,17 @@ export function createEnterpriseKnowledgeHandler(deps: Dependencies) {
             store.relationPaths?.(database, id, user, integer(url.searchParams.get('relation_limit'), 500, 1000)),
           ]);
           node._search_attributes = attributes;
-          if (graph) return Response.json({ node: resultNode(node), ...buildRelationInsights(node, graph.paths, resultNode, graph.truncated) });
+          if (graph) {
+            const result = buildRelationInsights(node, graph.paths, resultNode, graph.truncated);
+            const recommended = result.relationInsights.recommendations;
+            for (let offset = 0; offset < recommended.length; offset += 12) {
+              await Promise.all(recommended.slice(offset, offset + 12).map(async item => {
+                const rows = await store.attributes(database, item.node.id);
+                item.attributes = rows.map(arangoAttributeResponse);
+              }));
+            }
+            return Response.json({ node: resultNode(node), ...result });
+          }
           const rows = await store.relations(database, id, user);
           const neighbors = new Map<string, Doc>();
           const incomingRelations: Doc[] = [];

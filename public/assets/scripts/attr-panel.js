@@ -1301,17 +1301,34 @@ if (btnAttrReset) {
           val.classList.add('relation-entity-value');
           val.append(thumbnail, text);
         }
-        if (
-          readOnly &&
-          String(valDtype || "").toLowerCase() === "wikibase-entityid"
-        ) {
-          val.style.cursor = "pointer";
-          val.title = "点击查看该对象详情";
-          val.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openEntityDetailFromAttrValue(valItem);
-          });
+        if (readOnly && !['somevalue', 'novalue'].includes(it.snaktype) &&
+            (String(valDtype || '').toLowerCase() === 'wikibase-entityid' ||
+             String(it.datatype || '').startsWith('wikibase-') ||
+             (valItem && typeof valItem === 'object' && valItem.id))) {
+          const routeId = extractEntityIdFromAttrValue(valItem);
+          if (routeId) {
+            const link = document.createElement('a');
+            const href = new URL(location.href);
+            href.searchParams.set('id', routeId);
+            link.href = href.toString();
+            link.className = 'prop-val entityid';
+            link.textContent = valItem?.entity_label_zh || valItem?.label_zh || valItem?.label || routeId;
+            link.title = 'View knowledge';
+            val.replaceChildren(link);
+            link.addEventListener('click', event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault(); event.stopPropagation();
+              openEntityDetailFromAttrValue(valItem);
+            });
+            const url = new URL('/api/kb/node', location.origin);
+            url.searchParams.set('id', routeId);
+            const scoped = typeof window.appendCurrentDbParam === 'function' ? window.appendCurrentDbParam(url) || url : url;
+            fetch(scoped).then(response => response.ok ? response.json() : null).then(result => {
+              const node = result?.node || result;
+              const name = node?.label_zh || node?.name || node?.label;
+              if (typeof name === 'string' && name.trim()) link.textContent = name;
+            }).catch(() => {});
+          }
         }
         row.appendChild(label);
         if (!readOnly && window.canEditCurrentKnowledge?.()) {
@@ -1501,6 +1518,7 @@ if (btnAttrReset) {
   }
 
   function resetAttrForm() {
+    if (byId("attrCustomName")) byId("attrCustomName").value = "";
     if (byId("attrSnaktype")) byId("attrSnaktype").value = "value";
     window.kbEditingValueIndex = -1;
     ensureAttrInlineEditorLayout();
@@ -2993,6 +3011,21 @@ if (btnAttrReset) {
     }
   }
 
+  const customName = byId("attrCustomName");
+  const customValueType = byId("attrCustomValueType");
+  function selectCustomProperty() {
+    if (!customName?.value.trim()) return;
+    window.kbSelectedSchemaPropId = "";
+    window.kbSelectedSchemaPropLabel = "";
+    attrProp.value = "";
+    attrPropLabel.value = "";
+    activeTailOntology = null;
+    attrType.value = customValueType.value;
+    updateDatatypeUI(customValueType.value);
+  }
+  customName?.addEventListener("input", selectCustomProperty);
+  customValueType?.addEventListener("change", selectCustomProperty);
+  attrForm.addEventListener("reset", () => { if (customName) customName.value = ""; });
   attrForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     attrMsg.textContent = "";
@@ -3018,6 +3051,11 @@ if (btnAttrReset) {
       plabel = (attrPropLabel.value || "").trim();
     }
 
+    if (!prop && customName?.value.trim()) {
+      prop = customName.value.trim();
+      plabel = prop;
+      attrType.value = customValueType.value;
+    }
     if (!prop) {
       attrMsg.textContent = "请在上方属性选择器中点击选择一个属性";
       return;

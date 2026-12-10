@@ -20,6 +20,7 @@
     const original = Array.from(host.childNodes);
     const editor = document.createElement(host.id === 'wikiTopTitle' ? 'input' : 'textarea');
     editor.className = 'detail-field-input'; editor.value = value; editor.setAttribute('aria-label', title); if (editor.tagName === 'TEXTAREA') editor.rows = 3;
+    if (field === 'descriptions') editor.placeholder = '#?? #?????';
     const tools = document.createElement('span'); tools.className = 'detail-field-tools';
     const saveButton = document.createElement('button'); saveButton.type = 'button'; saveButton.className = 'btn'; saveButton.textContent = '保存';
     const cancelButton = document.createElement('button'); cancelButton.type = 'button'; cancelButton.className = 'btn'; cancelButton.textContent = '取消';
@@ -35,6 +36,12 @@
       const body = {id:snapshot.doc.id || snapshot.doc._id};
       if (multilingual) body[field] = {...snapshot.doc[field], [lang]:field === 'aliases_by_language' ? lines(text) : text};
       else body[legacy] = field === 'aliases_by_language' ? lines(text) : text;
+      if (field === 'descriptions') {
+        const hashtags = [...text.matchAll(/(?:^|[\s*])#([\p{L}\p{M}\p{N}_\u00B7\u2027\u30FB\u0387\-]+)/gu)].map(match => match[1]);
+        let existing = snapshot.doc.tags || [];
+        if (typeof existing === 'string') { try { existing = JSON.parse(existing); } catch { existing = []; } }
+        body.tags = [...new Set([...(Array.isArray(existing) ? existing : []), ...hashtags])];
+      }
       item.saving = true; editor.disabled = saveButton.disabled = cancelButton.disabled = true; status.textContent = '正在保存…';
       try {
         const url = new URL('/api/kb/nodes/update',location.origin); url.searchParams.set('db',snapshot.database);
