@@ -773,7 +773,7 @@
 
       <div class="for-you-card-content"><div class="for-you-card-heading">
         ${picture ? `<button type="button" class="for-you-card-title" title="${escape(title)}" data-home-node-id="${escape(id)}">${escape(title)}</button>` : ""}
-      </div><div class="for-you-card-meta"><button type="button" class="for-you-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><span class="for-you-card-author" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</span><span class="for-you-card-stat" title="${likes} \u4eba\u70b9\u8d5e"><i class="fa-regular fa-heart" aria-hidden="true"></i> ${likes >= 1000 ? (likes / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : likes}</span></div></div>
+      </div>${picture && description ? `<p class="recommendation-description">${escape(description)}</p>` : ''}${recommendationContext(node)}<div class="for-you-card-meta"><button type="button" class="for-you-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><span class="for-you-card-author" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</span><span class="for-you-card-stat" title="${likes} \u4eba\u70b9\u8d5e"><i class="fa-regular fa-heart" aria-hidden="true"></i> ${likes >= 1000 ? (likes / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : likes}</span></div></div>
       ${picture ? '' : '</div>'}
     </article>`;
   }
@@ -1650,7 +1650,7 @@
     content.innerHTML = `
       <dialog class="app-inspiration-modal" data-home-inspiration-modal aria-label="知识画像"><div class="app-inspiration-profile-layer" data-jev-profile-layer ${showJev ? "" : "hidden"}>${showJev ? profileLoading() : ""}</div><div class="app-inspiration-modal-core"><button type="button" class="app-inspiration-close" data-home-inspiration-close aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="app-inspiration-draw-shell">${inspirationDrawContent(inspiration)}</div></div></dialog>
       <div class="app-home-workspace app-home-workspace--horizontal">
-      <section class="app-knowledge-panel${homeFeed === "for-you" ? " is-for-you-feed" : ""}">${homeFeed === "for-you" ? '' : `${applicationBanner()}<div class="app-home-section-heading compact app-knowledge-list-heading"><div><h2>${escape(activeCategory?.name || feedTitle)}</h2></div><div class="app-knowledge-list-actions"><span class="app-list-count">共 ${homeTotal} 条 · ${homeFeed === "for-you" ? "已加载" : "本页"} ${nodes.length} 条</span><button id="knowledgeRoamLaunch" type="button" class="btn" data-home-roam-open data-home-roam-class="${escape(homeSelectedCategory)}"><i class="fa-solid fa-route" aria-hidden="true"></i><span>知识漫游</span></button><button type="button" class="btn" data-home-inspiration-open><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>知识画像</span></button></div></div>`}<div class="${homeFeed === "for-you" ? "for-you-masonry" : "app-home-knowledge-grid"}">${nodes.map(homeFeed === "for-you" ? homeWaterfallCard : homeKnowledgeCard).join("") || '<div class="app-home-empty"><i class="fa-solid fa-inbox" aria-hidden="true"></i><strong>该分类暂无知识</strong><span>选择其他分类，或创建一条新知识。</span></div>'}</div>${homePagination()}</section></div>`;
+      <section class="app-knowledge-panel${homeFeed === "for-you" ? " is-for-you-feed" : ""}">${homeFeed === "for-you" ? `<div class="recommendation-toolbar"><span>\u53d1\u73b0\u77e5\u8bc6 <small>${homeTotal ? homeTotal + ' \u6761' : ''}</small></span><div role="group" aria-label="\u77e5\u8bc6\u5c55\u793a\u65b9\u5f0f"><button type="button" data-recommendation-layout="masonry" aria-pressed="${recommendationLayout === 'masonry'}" title="\u56fe\u7247\u7011\u5e03\u6d41"><i class="fa-solid fa-table-cells" aria-hidden="true"></i><span>\u7011\u5e03\u6d41</span></button><button type="button" data-recommendation-layout="list" aria-pressed="${recommendationLayout === 'list'}" title="\u7d27\u51d1\u56fe\u6587\u5217\u8868"><i class="fa-solid fa-list" aria-hidden="true"></i><span>\u5217\u8868</span></button></div></div>` : `${applicationBanner()}<div class="app-home-section-heading compact app-knowledge-list-heading"><div><h2>${escape(activeCategory?.name || feedTitle)}</h2></div><div class="app-knowledge-list-actions"><span class="app-list-count">共 ${homeTotal} 条 · ${homeFeed === "for-you" ? "已加载" : "本页"} ${nodes.length} 条</span><button id="knowledgeRoamLaunch" type="button" class="btn" data-home-roam-open data-home-roam-class="${escape(homeSelectedCategory)}"><i class="fa-solid fa-route" aria-hidden="true"></i><span>知识漫游</span></button><button type="button" class="btn" data-home-inspiration-open><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>知识画像</span></button></div></div>`}<div class="${homeFeed === "for-you" ? `for-you-masonry${recommendationLayout === "list" ? " is-compact-list" : ""}` : "app-home-knowledge-grid"}">${nodes.map(homeFeed === "for-you" ? homeWaterfallCard : homeKnowledgeCard).join("") || '<div class="app-home-empty"><i class="fa-solid fa-inbox" aria-hidden="true"></i><strong>该分类暂无知识</strong><span>选择其他分类，或创建一条新知识。</span></div>'}</div>${homePagination()}</section></div>`;
     window.filterHomeKnowledgePins?.(homeSelectedCategory,homeCategories);
     if (scrollPanel) scrollPanel.scrollTop = scrollTop;
     if (homeFeed === "for-you")
@@ -1830,6 +1830,13 @@
     true,
   );
   byId("applicationHomePanel").addEventListener("click", (event) => {
+    const layoutButton = event.target.closest('[data-recommendation-layout]');
+    if(layoutButton){
+      recommendationLayout = layoutButton.dataset.recommendationLayout === 'list' ? 'list' : 'masonry';
+      try { localStorage.setItem('kb:recommendation-layout',recommendationLayout); } catch {}
+      renderHome(); return;
+    }
+
     if (event.target.closest("[data-home-load-more]")) {
       loadMoreHome();
       return;

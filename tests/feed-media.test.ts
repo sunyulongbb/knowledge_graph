@@ -22,7 +22,7 @@ test('initial Feed render and appended results both use rich media cards', () =>
   expect(render).not.toContain("nodes.map(homeWaterfallCard).join(");
   expect(source).toContain('incoming.map(feedMediaCard)');
   const page = readFileSync('public/index.html', 'utf8');
-  expect(page).toContain('application-pages.js?v=20261209-public');
+  expect(page).toContain('application-pages.js?v=20261209-recommendation-refine');
 });
 
 test('feed accepts mixed JSON media and removes duplicates and unsafe URLs', () => {

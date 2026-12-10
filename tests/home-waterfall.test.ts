@@ -27,14 +27,14 @@ test('narrow feeds fit one column and large screens fit six compact columns', ()
   expect(wide.positions[6].y).toBe(22);
 });
 
-test('settled bottom scroll loads another page without chaining on layout or media updates', () => {
+test.each([false,true])('settled bottom scroll loads another page without chaining, compact list: %s', (compact) => {
   let frame: Function | undefined, timer: Function | undefined;
   const listeners: Record<string, Function> = {};
   const media: Record<string, Function> = {};
   const root = { getClientRects: () => [1], getBoundingClientRect: () => ({ bottom: 600 }),
     addEventListener: (name: string, fn: Function) => { listeners[name] = fn; },
     removeEventListener: (name: string) => { delete listeners[name]; } };
-  const container = { clientWidth: 800, children: [], style: {}, classList: { add() {} },
+  const container = { clientWidth: 800, children: [], style: {}, classList: { add() {}, remove() {}, contains: () => compact },
     addEventListener(name: string, fn: Function) { media[name] = fn; }, removeEventListener() {}, insertAdjacentHTML() {} };
   const window: any = { kbViewMode: 'app_home', addEventListener() {}, removeEventListener() {} };
   new Function('window', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'setTimeout', 'clearTimeout', source)(
