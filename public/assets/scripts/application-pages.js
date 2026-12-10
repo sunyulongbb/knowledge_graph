@@ -1738,7 +1738,8 @@
   };
   async function loadHomeInitial() {
     const metadataVersion = ++homeMetadataVersion;
-    homeQuery = ""; byId("appHomeSearchQuery").value = "";
+    homeQuery = "";
+    if (byId("appHomeSearchQuery")) byId("appHomeSearchQuery").value = "";
     homeFeed = readHomeFeed();
     writeHomeFeedRoute();
     homeRecommendationSeed = crypto.randomUUID();
@@ -1876,7 +1877,8 @@
         return;
       }
       homeFeed = feed.dataset.homeFeed;
-      homeQuery = ""; byId("appHomeSearchQuery").value = "";
+      homeQuery = "";
+    if (byId("appHomeSearchQuery")) byId("appHomeSearchQuery").value = "";
       writeHomeFeedRoute();
       if (window.kbViewMode !== "app_home") {
         window.setViewMode("app_home");
@@ -2109,7 +2111,7 @@
   );
   byId("appHomeSearchForm")?.addEventListener("submit", (event) => {
     event.preventDefault();
-    homeQuery = byId("appHomeSearchQuery").value.trim();
+    homeQuery = byId("appHomeSearchQuery")?.value.trim() || "";
     homeNodes = homeVisibleNodes = [];
     homePage = 1; homeTotal = 0; homeFeedExhausted = false;
     void loadHomePage(1, homeSelectedCategory);
