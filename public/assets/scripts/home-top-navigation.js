@@ -107,7 +107,7 @@
     categoryTree, render, setSelected,
     sync({ visible }) {
       const header = get('homeTopHeader'); if (!header) return;
-      header.hidden = !visible;
+      header.hidden = true;
       get('homeTopCategories').hidden = !visible;
       if (!visible) close();
     },
