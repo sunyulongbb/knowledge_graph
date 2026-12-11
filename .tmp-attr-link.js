@@ -1126,7 +1126,12 @@ if (btnAttrReset) {
         }
         try {
           const valueHtml = it.snaktype === "somevalue" ? "未知值" : it.snaktype === "novalue" ? "无值" : renderAsMediaThumb ? renderMediaThumbHtml(valItem) : renderAttrValue(valDtype, valItem);
-          val.innerHTML = readOnly ? localMediaHtml(valueHtml) : valueHtml;
+          const dimension = it.qualifiers?.dimension?.[0]?.datavalue?.value;
+          const rangeText = formatAttributeTimeRange(it, valItem) || (dimension && valItem?.amount !== undefined ? dimension + " " + valItem.amount + " " + (valItem.unit_label || ({ Q174789: "毫米", Q174728: "厘米", Q11573: "米" }[String(valItem.unit).split("/").pop()] || valItem.unit || "")) : "");
+          if (rangeText && !["somevalue", "novalue"].includes(it.snaktype))
+            val.textContent = rangeText;
+          else
+            val.innerHTML = readOnly ? localMediaHtml(valueHtml) : valueHtml;
         } catch (e) {
           val.textContent = formatAttrValue(valDtype, valItem);
         }
@@ -1158,10 +1163,11 @@ if (btnAttrReset) {
             const link = document.createElement("a");
             const href = new URL(location.href);
             href.searchParams.set("id", routeId);
+            href.hash = "";
             link.href = href.toString();
             link.className = "prop-val entityid";
             link.textContent = valItem?.entity_label_zh || valItem?.label_zh || valItem?.label || routeId;
-            link.title = "View knowledge";
+            link.title = "查看知识";
             val.replaceChildren(link);
             link.addEventListener("click", (event) => {
               if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
@@ -2269,6 +2275,31 @@ if (btnAttrReset) {
       return "";
     }
   }
+  function formatAttributeTimeRange(item, value) {
+    if (String(item.datatype || "").toLowerCase() !== "time")
+      return "";
+    const qualifiers = item.qualifiers || {};
+    const endSnaks = qualifiers.P582 || qualifiers["582"] || qualifiers.end_time;
+    const snak = Array.isArray(endSnaks) ? endSnaks[0] : endSnaks;
+    const end = snak?.datavalue?.value || snak?.value;
+    if (!end)
+      return "";
+    const format = (date) => {
+      const text = extractDateString(date);
+      const parts = text.match(/^(-?\d{4,})(?:-(\d{2}))?(?:-(\d{2}))?$/);
+      if (!parts)
+        return text;
+      return parts[1] + "年" + (parts[2] && parts[2] !== "00" ? Number(parts[2]) + "月" : "") + (parts[3] && parts[3] !== "00" ? Number(parts[3]) + "日" : "");
+    };
+    const startText = format(value), endText = format(end);
+    return startText && endText ? startText + "—" + endText : "";
+  }
+  function formatQuantityValue(value) {
+    const units = { Q174789: "毫米", Q174728: "厘米", Q11573: "米", Q11570: "千克", Q41803: "克" };
+    const raw = String(value?.unit || "");
+    const unit = value?.unit_label || units[raw.split("/").pop()] || (raw === "1" ? "" : raw);
+    return String(value?.amount ?? "") + (unit ? " " + unit : "");
+  }
   function formatAttrValue(dtype, v) {
     try {
       if (dtype === "wikibase-entityid") {
@@ -2291,7 +2322,7 @@ if (btnAttrReset) {
       if (dtype === "string" || dtype === "url")
         return String(v || "");
       if (dtype === "quantity")
-        return `${v?.amount ?? ""}${v?.unit ? " " + v.unit : ""}`;
+        return formatQuantityValue(v);
       if (dtype === "time") {
         const txt = extractDateString(v);
         return txt || JSON.stringify(v);
@@ -2454,7 +2485,7 @@ if (btnAttrReset) {
         if (dt === "commonsmedia")
           return renderMediaThumbHtml(v);
         if (dt === "quantity") {
-          const txt = `${v?.amount ?? ""}${v?.unit ? " " + v.unit : ""}`;
+          const txt = formatQuantityValue(v);
           return `<span class="prop-val quantity">${escapeHtml(txt)}</span>`;
         }
         if (dt === "time") {
