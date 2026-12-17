@@ -1342,6 +1342,36 @@ if (btnAttrReset) {
           row.appendChild(dragHandle('value', dataId, currentPropKey, '拖动调整属性值顺序'));
         }
         row.appendChild(val);
+        if (readOnly && window.canEditCurrentKnowledge?.()) {
+          row.classList.add('detail-attr-row-deletable');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'attr-row-del-btn';
+          button.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+          button.title = '删除该条属性';
+          button.style.cssText = 'flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;';
+          button.setAttribute('aria-label', '删除该条属性');
+          button.addEventListener('click', async event => {
+            event.stopPropagation();
+            if (!confirm('确定删除该条属性？')) return;
+            button.disabled = true;
+            try {
+              const values = typeof it.value === 'string' ? (() => { try { return JSON.parse(it.value); } catch { return it.value; } })() : it.value;
+              const remaining = Array.isArray(values) ? values.filter((_, index) => index !== vi) : [];
+              const url = new URL(remaining.length ? '/api/kb/attributes/save' : '/api/kb/attributes/' + encodeURIComponent(it.id), location.origin);
+              const scoped = typeof window.appendCurrentDbParam === 'function' ? window.appendCurrentDbParam(url) || url : url;
+              const response = await fetch(scoped, remaining.length ? {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id: it.id, node_id: nodeId, property: it.property, datatype: it.datatype, value: remaining})
+              } : {method: 'DELETE'});
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              await window.kbDetailEditor?.refresh();
+            } catch (error) {
+              alert('删除失败：' + error.message);
+            } finally { button.disabled = false; }
+          });
+          row.appendChild(button);
+        }
         // Inline delete button for editable lists
         if (!readOnly) {
           const delBtn = document.createElement("button");

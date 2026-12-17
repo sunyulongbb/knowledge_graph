@@ -1,7 +1,7 @@
 (function () {
   // Inline detail panel helper
   // ----------------------
-  const SHOW_DETAIL_ATTR_SECTION = false;
+  const SHOW_DETAIL_ATTR_SECTION = true;
   let imageTabPasteController = null;
   const shared = window.kbApp || {};
   const state = shared.state || {};
@@ -3115,7 +3115,7 @@
       const attrSection = document.getElementById("detailAttrSection");
       if (attrSection) {
         attrSection.style.display =
-          SHOW_DETAIL_ATTR_SECTION && propCount > 0 ? "" : "none";
+          SHOW_DETAIL_ATTR_SECTION ? "" : "none";
       }
       // render wiki content if available and show edit button inside detail panel
       try {

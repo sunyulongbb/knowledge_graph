@@ -3853,23 +3853,19 @@
             </div>
             <div class="detail-content-layout" style="display: flex; gap: 12px; align-items: flex-start">
               <article id="wikiContent" class="detail-article" style="flex: 1; min-width: 0">
-                <div id="detailContentTabs" class="detail-media-tabs" role="tablist" aria-label="知识内容" style="display:flex;margin-bottom:12px">
-                  <button id="detailKnowledgeTab" type="button" class="detail-media-tab" role="tab" aria-selected="true" aria-controls="detailKnowledgeSection">知识信息</button>
-                  <button id="detailAttributesTab" type="button" class="detail-media-tab" role="tab" aria-selected="false" aria-controls="detailAttrSection" tabindex="-1">属性信息</button>
-                </div>
                 <nav id="wikiToc" style="
                       font-size: 13px;
                       line-height: 1.4;
                       display: none;
                       margin-bottom: 12px;
                     "></nav>
-                <section id="detailAttrSection" class="detail-attr-section" role="tabpanel" aria-labelledby="detailAttributesTab" style="display: none;">
+                <section id="detailAttrSection" class="detail-attr-section" aria-label="属性信息">
                   <div class="detail-attr-title">属性信息</div>
                   <div id="detailAttrList" style="font-size: 13px">
                     <!-- populated by renderAttrList in read-only mode -->
                   </div>
                 </section>
-                <section id="detailKnowledgeSection" class="detail-knowledge-section" role="tabpanel" aria-labelledby="detailKnowledgeTab">
+                <section id="detailKnowledgeSection" class="detail-knowledge-section" aria-label="知识信息">
                   <div class="knowledge-body-heading">
                   <div class="detail-attr-title">知识信息</div>
                   <div class="knowledge-body-modes" role="group" aria-label="正文编辑操作">

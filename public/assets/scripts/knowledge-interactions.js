@@ -1,30 +1,5 @@
 (function () {
   const byId = (id) => document.getElementById(id);
-  const contentTabs = [byId('detailKnowledgeTab'), byId('detailAttributesTab')];
-  function selectContentTab(index) {
-    contentTabs.forEach((tab, i) => {
-      if (!tab) return;
-      tab.setAttribute('aria-selected', String(i === index));
-      tab.tabIndex = i === index ? 0 : -1;
-      const panel = byId(tab.getAttribute('aria-controls'));
-      if (panel) panel.style.display = i === index ? '' : 'none';
-    });
-    const toc = byId('wikiToc');
-    if (toc) toc.hidden = index === 1;
-    const list = byId('detailAttrList');
-    if (index === 1 && list && !list.textContent.trim()) list.textContent = '暂无属性信息。';
-  }
-  contentTabs.forEach((tab, index) => {
-    tab?.addEventListener('click', () => selectContentTab(index));
-    tab?.addEventListener('keydown', event => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
-      selectContentTab(next); contentTabs[next]?.focus();
-    });
-  });
-  window.addEventListener('kb-detail-loaded', () => selectContentTab(0));
-  byId('btnEditWiki')?.addEventListener('click', () => selectContentTab(0));
   const apiUrl = (path) => {
     const url = new URL(path, window.location.origin);
     const db = window.getCurrentDbParam();

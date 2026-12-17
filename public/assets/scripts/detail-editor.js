@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   let context = null;
   let active = null;
   const fields = {wikiTopTitle: ['labels','name','名称'], wikiTopDesc: ['descriptions','description','描述'], wikiAliases: ['aliases_by_language','aliases','别名']};
@@ -280,6 +280,7 @@
     wrap.append(summary,input,inspect,save,status,preview);section.prepend(wrap);
   }
   window.kbDetailEditor = {
+    async refresh() { if (context) await context.refresh(); },
     reset() { cancel(); context = null; },
     show(doc,refresh) {
       context = {doc,refresh,database:window.getCurrentDbParam() || 'default'};
