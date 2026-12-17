@@ -5,6 +5,7 @@ function setup(fetcher: Function, hash = '#shorts') {
   const opened: any[] = [], routes: URL[] = [];
   let isPage = false, feed: any[] = [];
   const viewer = { open: (id: string, options: any) => { isPage = true; opened.push({ id, options }); },
+    collectMedia: (node: any) => node.media || [],
     isPage: () => isPage, close: () => { isPage = false; }, updateFeed: (nodes: any[]) => { feed = nodes; } };
   const window: any = { kbViewMode: 'app_home', getCurrentDbParam: () => 'demo', homeKnowledgeMediaViewer: viewer, history: { state: {}, replaceState: (_a: any, _b: any, url: URL) => routes.push(url) } };
   const mounts: string[] = [];
@@ -19,10 +20,10 @@ test('home launch immediately opens the selected knowledge with the existing fee
   const h = setup(() => { throw Error('feed should be reused'); });
   expect(h.mounts).toContain('applicationHomePanel');
   expect(h.mounts).not.toContain('globalPage');
-  h.window.kbShortsLaunch = { nodes: [{ id: 'one' }, { id: 'two' }], category: '分类' };
+  h.window.kbShortsLaunch = { nodes: [{ id: 'one', media: [{kind:'image'}] }, { id: 'two', media: [{kind:'video'}] }], category: '分类' };
   await h.window.loadShortsPage('entity/two');
   expect(h.opened[0].id).toBe('two');
-  expect(h.opened[0].options.nodes).toHaveLength(2);
+  expect(h.opened[0].options.nodes.map((node: any) => node.id)).toEqual(['two', 'one']);
   h.opened[0].options.page.onNodeChange('one');
   expect(h.routes[0]?.hash).toBe('#view=shorts&node=one');
   expect(h.routes[0]?.search).toBe('?db=demo');

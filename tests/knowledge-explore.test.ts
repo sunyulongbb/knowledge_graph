@@ -27,7 +27,7 @@ function setup(fetcher: Function, search='?db=demo') {
       tagName,children,dataset:{},style:{},hidden:false,innerHTML:'',textContent:'',scrollTop:0,
       classList:{add(){},remove(){},toggle(){},contains(){return false;}},
       setAttribute(){},append(...items:any[]){children.push(...items);},appendChild(item:any){children.push(item);},
-      before(){},after(){},replaceChildren(...items:any[]){children.splice(0,children.length,...items);},
+      remove(){},prepend(){},querySelector(){return element();},before(){},after(){},replaceChildren(...items:any[]){children.splice(0,children.length,...items);},
       addEventListener(type:string,handler:Function){handlers[type]=handler;},
       querySelectorAll(selector:string){return selector==='button'?children.filter(item=>item.tagName==='button'):[];},
       get childElementCount(){return children.length;},
@@ -54,7 +54,7 @@ function setup(fetcher: Function, search='?db=demo') {
     return {ok:true,json:async()=>fetcher(url,options)};
   },localStorage);
   window.kbViewMode = 'app_explore';
-  return {window,panel,views,requests,requestOptions,localValues,location,emit:(type:string)=>windowEvents[type]?.(),scroll:()=>listeners.scroll!(),click:(selector: string,dataset: any)=>click!({target:{closest:(query: string)=>query===selector?{dataset}:null}})};
+  return {window,panel,views,requests,requestOptions,localValues,location,emit:(type:string)=>windowEvents[type]?.(),scroll:()=>listeners.scroll!(),click:(selector: string,dataset: any)=>click!({preventDefault(){},target:{closest:(query: string)=>query===selector?{dataset}:null}})};
 }
 const rows = [{id:'science',name:'科学',instance_count:5},{id:'space',name:'天文学',parent_id:'science',instance_count:2,description:'认识宇宙'}];
 const tick = () => new Promise(resolve=>setTimeout(resolve,0));
@@ -63,19 +63,16 @@ test('explore renders real category cards and opens scoped knowledge without the
   const h = setup((url: URL)=>url.pathname.endsWith('/classes')?rows:{nodes:[{id:'Q1',name:'月球'}],total:1});
   await h.window.loadKnowledgeExplore();
   expect(h.panel.innerHTML).toContain('天文学');
-  expect(h.panel.innerHTML).toContain('explore-top-category-bar');
-  expect(h.panel.innerHTML).toContain('data-explore-category="" aria-pressed="true">全部</button>');
-  expect(h.panel.innerHTML).not.toContain('explore-topic-tabs');
   expect(h.panel.innerHTML).toContain('探索分类');
-  expect(h.panel.innerHTML).toContain('explore-community-banner');
-  expect(h.panel.innerHTML).toContain('explore-top-category-bar');
-  expect(h.panel.innerHTML).toContain('data-explore-category="science" aria-pressed="false">科学</button>');
-  expect(h.panel.innerHTML).not.toContain('个子分类');
+  expect(h.panel.innerHTML).toContain('data-explore-category="science">科学</button>');
+  expect(h.panel.innerHTML).not.toContain('月球');
+  expect(h.requests.map(url => url.pathname)).toEqual(['/api/kb/classes']);
+  expect(h.requests[0]?.searchParams.get('counts')).toBe('0');
   expect(h.requests[0]?.searchParams.get('db')).toBe('demo');
   h.click('[data-explore-category]',{exploreCategory:'science'}); await tick();
-  expect(h.panel.innerHTML).toContain('data-explore-category="science" aria-pressed="true">科学</button>');
-  expect(h.panel.innerHTML).toContain('explore-subcategory-filter');
-  expect(h.panel.innerHTML).toContain('data-explore-category="space" aria-pressed="false">天文学</button>');
+  expect(h.panel.innerHTML).toContain('data-explore-category="science" aria-current="true">科学</button>');
+  expect(h.panel.innerHTML).toContain('explore-category-navigation');
+  expect(h.panel.innerHTML).toContain('data-explore-category="space" >天文学</button>');
   h.click('[data-explore-category]',{exploreCategory:'space'}); await tick();
   expect(h.requests[2]?.pathname).toBe('/api/kb/discover/search');
   expect(h.requests[2]?.searchParams.get('class_id')).toBe('space');
@@ -97,7 +94,7 @@ test('explore renders real category cards and opens scoped knowledge without the
   expect(h.panel.innerHTML).toContain('月球');
   expect(h.panel.innerHTML).not.toContain('explore-breadcrumbs');
   expect(h.panel.innerHTML).not.toContain('explore-subcategory-filter');
-  expect(h.panel.innerHTML).toContain('data-explore-category="science" aria-pressed="true">科学</button>');
+  expect(h.panel.innerHTML).toContain('data-explore-category="space" aria-current="true">天文学</button>');
   h.click('[data-explore-node]',{exploreNode:'Q1'});
   expect(h.views).toEqual([['shorts',{targetNodeId:'Q1'}]]);
   expect(h.window.kbShortsLaunch.category).toBe('天文学');
@@ -327,4 +324,19 @@ test('cached explore lists are invalidated by database, filter and authenticatio
   const countAfter=h.requests.length;
   await h.window.loadKnowledgeExplore({force:true});
   expect(h.requests.length).toBeGreaterThan(countAfter);
+});
+
+test('directory search keeps ancestors, hides unrelated branches and restores leaf roots', () => {
+  const tree = build([...rows, {id:'star',name:'恒星',parent_id:'space'}, {id:'art',name:'艺术'}]);
+  const render = new Function('tree','childrenOf','name','escape',
+    source.slice(source.indexOf('  function directoryAtlas('), source.indexOf('  function render()')) + 'return directoryAtlas;'
+  )(tree, (id:string) => tree.children.get(id) || [], (row:any) => row.name, String);
+  const match = render('恒星');
+  expect(match).toContain('科学');
+  expect(match).toContain('天文学');
+  expect(match).toContain('恒星');
+  expect(match).not.toContain('艺术');
+  expect(render('科学')).toContain('恒星');
+  expect(render('不存在')).toBe('');
+  expect(render().match(/艺术/g)).toHaveLength(1);
 });

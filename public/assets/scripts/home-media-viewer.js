@@ -59,7 +59,19 @@
     if (!response.ok) throw Error(data.error || `请求失败（${response.status}）`);
     return data;
   }
-  const message = (text) => { refs.status.textContent = text; };
+  const isShorts = () => !!page && page.mode !== 'relation';
+  let statusTimer;
+  function message(text, transient = false) {
+    clearTimeout(statusTimer);
+    refs.status.textContent = text;
+    if (transient) statusTimer = setTimeout(() => { refs.status.textContent = ''; }, 2200);
+  }
+  function setToolsOpen(open, focus = false) {
+    refs.tools.hidden = isShorts() && !open;
+    refs.moreTools.setAttribute('aria-expanded', String(open));
+    if (focus) (open ? refs.tools.querySelector('button') : refs.moreTools)?.focus({ preventScroll: true });
+  }
+  const toolsOpen = () => isShorts() && !refs.tools.hidden;
   let inlineClassification = null;
   async function quickTaxonomy(kind) {
     if (inlineClassification?.open) { const same=inlineClassification.dataset.kind===kind;inlineClassification.close();if(same)return; }
@@ -72,6 +84,7 @@
     const cancel = document.createElement('button'); cancel.type='button'; cancel.className='btn'; cancel.textContent='关闭';
     const save = document.createElement('button'); save.type='button'; save.className='btn primary'; save.textContent='保存'; save.disabled=true;
     footer.append(cancel,save); footer.hidden=true; editor.append(title,body,status,footer); refs.main.append(editor);
+    if (isShorts()) title.append(cancel);
     let saving=false, taxonomyTree=null;
     const chosen=new Set();
     let savedCategories=[];
@@ -184,22 +197,25 @@
     const detailsHidden = playing || (!!image && !imageDetailsVisible);
     refs.main.classList.toggle('is-video-playing', playing);
     refs.main.classList.toggle('is-details-hidden', detailsHidden);
-    refs.caption.hidden = refs.bottom.hidden = image ? detailsHidden : embedded ? false : detailsHidden;
+    refs.bottom.hidden = image ? detailsHidden : embedded ? false : detailsHidden;
+    refs.caption.hidden = !isShorts() && refs.bottom.hidden;
     refs.stage.setAttribute('role', video || image ? 'button' : 'group');
     refs.stage.tabIndex = video || image ? 0 : -1;
     refs.stage.setAttribute('aria-label', video ? (playing ? '暂停视频并显示详情' : '播放视频') : image ? (imageDetailsVisible ? '隐藏图片详情' : '显示图片详情') : '知识媒体');
-    refs.play.hidden = refs.mute.hidden = refs.seek.hidden = refs.playback.hidden = !video || playing;
+    refs.play.hidden = refs.mute.hidden = refs.seek.hidden = refs.time.hidden = !video || (playing && !isShorts());
+    refs.playback.hidden = refs.seek.hidden && !(isShorts() && document.fullscreenElement === page.host);
     refs.centerPlay.hidden = !video || !video.paused;
     if (video) {
       refs.play.textContent = video.paused ? '▶' : 'Ⅱ';
       refs.play.setAttribute('aria-label', video.paused ? '播放' : '暂停');
-      refs.mute.textContent = video.muted ? '开启声音' : '关闭声音';
+      refs.muteLabel.textContent = video.muted ? '开启声音' : '关闭声音';
       refs.mute.setAttribute('aria-label', video.muted ? '开启声音' : '关闭声音');
       const time = (value) => { const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0; return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); };
       refs.time.textContent = time(video.currentTime) + ' / ' + time(video.duration);
       refs.seek.disabled = !Number.isFinite(video.duration) || video.duration <= 0;
       refs.mute.setAttribute('aria-pressed', String(video.muted));
       refs.seek.value = Number.isFinite(video.duration) && video.duration > 0 ? video.currentTime / video.duration * 100 : 0;
+      if (isShorts()) refs.seek.style.setProperty('--played', refs.seek.value + '%');
     }
   }
   async function playVideo(video, { deferBlocked = false, allowMutedFallback = true } = {}) {
@@ -228,6 +244,7 @@
     }
   }
   function renderMedia() {
+    if (toolsOpen()) setToolsOpen(false);
     imageDetailsVisible = false;
     stopMedia(); refs.stage.replaceChildren(); message('');
     const item = media[mediaIndex];
@@ -235,6 +252,8 @@
       ? list(node.image_metadata).find(entry => entry && typeof entry === 'object' && entry.url === item.url)
       : null;
     refs.title.textContent = node.name || node.label || '知识';
+    refs.detailLink.textContent = isShorts() && item ? refs.title.textContent : '查看完整信息';
+    refs.detailLink.setAttribute('aria-label', '查看知识详情：' + refs.title.textContent);
     refs.description.textContent = node.description || node.desc_zh || '';
     if (!refs.imageCaption) {
       const caption = document.createElement('div');
@@ -264,6 +283,8 @@
         indicator.onclick = () => moveMedia(index - mediaIndex);
         refs.mediaIndicators.append(indicator);
       });
+      const active = refs.mediaIndicators.children[mediaIndex];
+      refs.mediaIndicators.scrollLeft = active.offsetLeft + (active.offsetWidth - refs.mediaIndicators.clientWidth) / 2;
     }
     if (!item) {
       const empty = document.createElement('div'); empty.className = 'home-reel-empty';
@@ -315,7 +336,7 @@
         const key = kind === 'image' ? 'images' : 'videos';
         node[key] = [...list(node[key]), uploaded.url];
         media = collectMedia(node); mediaIndex = media.findIndex(item => item.kind === kind && item.url === uploaded.url);
-        renderMedia(); message('上传成功，已添加到当前知识');
+        renderMedia(); message('上传成功，已添加到当前知识', true);
       }
     } catch (error) { if (token === version && error.name !== 'AbortError') message(error.message); }
     finally { uploadBusy = false; refs.uploadVideo.disabled = false; refs.videoFile.value = ''; }
@@ -325,22 +346,28 @@
     mediaIndex = (mediaIndex + direction + media.length) % media.length;
     renderMedia();
   }
+  function showCount(target, value, label) {
+    const count = Math.max(0, Number(value) || 0);
+    target.textContent = !isShorts() ? String(count) : !count ? label
+      : count < 10000 ? String(count) : Number((count / 10000).toFixed(1)) + '万';
+  }
   function counts(data) {
     liked = !!data.liked;
     refs.like.classList.toggle('is-active', liked);
     refs.like.setAttribute('aria-pressed', String(liked));
-    refs.likeCount.textContent = String(data.likeCount || 0);
-    refs.commentCount.textContent = String(data.commentCount || 0);
-    refs.shareCount.textContent = String(data.shareCount || 0);
-    setFavoriteCount(data.favoriteCount);
+    showCount(refs.likeCount, data.likeCount, '点赞');
+    showCount(refs.commentCount, data.commentCount, '评论');
+    showCount(refs.shareCount, data.shareCount, '分享');
+    if (data.favoriteCount != null) setFavoriteCount(data.favoriteCount);
   }
   function setFavoriteCount(value) {
-    refs.favoriteCount.textContent = String(Number(value) || 0);
+    showCount(refs.favoriteCount, value, '收藏');
   }
   function setCreatorAvatar(data) {
     const avatar = String(data.creator_avatar || '').trim();
     const label = String(data.creator_username || data.name || data.label || '').trim();
     refs.creatorAvatar.replaceChildren();
+    refs.creatorAvatar.hidden = isShorts() && !avatar && !data.creator_username;
     refs.creatorAvatar.setAttribute('aria-label', label ? `${label}的头像` : '知识上传者头像');
     if (/^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(avatar)) {
       const image = document.createElement('img');
@@ -361,6 +388,7 @@
     } catch (error) { if (token === version && dialog.open) message(error.message); }
   }
   function renderNode(data) {
+    refs.main.classList.toggle('is-loading-node', false);
     inlineClassification?.close();
     favorited=false;
     if(refs.favorite){refs.favorite.setAttribute('aria-pressed','false');refs.favoriteLabel.textContent='收藏';setFavoriteCount(0);}
@@ -388,6 +416,7 @@
   async function loadNode(id) {
     requestController?.abort(); requestController = new AbortController(); const token = ++version;
     busy = true; node = null; stopMedia(); refs.stage.replaceChildren(); message('正在加载知识…');
+    refs.main.classList.toggle('is-loading-node', true);
     try {
       const data = await api('/api/kb/node', { id });
       if (token !== version || !dialog.open || currentScope() !== scope) return;
@@ -408,6 +437,7 @@
     const oldVideo = refs.stage.querySelector('video');
     oldVideo?.pause();
     departing = refs.main.cloneNode(true);
+    if (isShorts()) departing.querySelector('[data-ref="tools"]')?.removeAttribute('id');
     departing.classList.add('home-reel-departing');
     departing.setAttribute('aria-hidden', 'true'); departing.inert = true;
     // Move the actual decoded media frame; cloning a video can flash or seek to a stale frame.
@@ -444,11 +474,11 @@
     }
     let target;
     if (direction < 0) {
-      if (!history.length) { message('已经是本次浏览的第一条知识'); return; }
+      if (!history.length) { message('已经是本次浏览的第一条知识', isShorts()); return; }
       target = { id: history[history.length - 1] };
     } else {
       const others = feed.filter((item) => idOf(item) !== idOf(node));
-      if (!others.length) { message('当前分类暂无其他知识'); return; }
+      if (!others.length) { message('当前分类暂无其他知识', isShorts()); return; }
       const unseen = others.filter((item) => !recent.includes(idOf(item)));
       const candidates = unseen.length ? unseen : others;
       // Sample across the recommendation queue instead of always replaying its first item.
@@ -493,6 +523,7 @@
       : textPages([node.name, node.description || node.desc_zh, node.wiki_md].filter(Boolean).join('\n\n'), 260);
     overlayPage = Math.max(0, Math.min(overlayPage, pages.length - 1));
     refs.overlayText.textContent = pages[overlayPage];
+    refs.overlayText.scrollTop = 0;
     refs.overlayCount.textContent = `${overlayPage + 1} / ${pages.length}`;
     refs.overlayPrev.disabled = overlayPage === 0; refs.overlayNext.disabled = overlayPage >= pages.length - 1;
   }
@@ -500,7 +531,7 @@
     if (busy || actionBusy || !node) return;
     if(kind==='favorite'){
       const token=version;actionBusy=true;
-      try{const state=await api('/api/account/knowledge/favorites',{id:idOf(node)},{method:favorited?'DELETE':'POST'});if(token===version){favorited=Boolean(state.favorited);refs.favorite.setAttribute('aria-pressed',String(favorited));refs.favoriteLabel.textContent=favorited?'已收藏':'收藏';setFavoriteCount(state.favoriteCount);message(favorited?'已添加到个人收藏':'已取消收藏');}}
+      try{const state=await api('/api/account/knowledge/favorites',{id:idOf(node)},{method:favorited?'DELETE':'POST'});if(token===version){favorited=Boolean(state.favorited);refs.favorite.setAttribute('aria-pressed',String(favorited));refs.favoriteLabel.textContent=favorited?'已收藏':'收藏';setFavoriteCount(state.favoriteCount);message(favorited?'已添加到个人收藏':'已取消收藏', true);}}
       catch(error){if(token===version)message(error.message);}finally{actionBusy=false;}
       return;
     }
@@ -509,21 +540,35 @@
       window.setViewMode('knowledge_detail', { targetNodeId: id });
       return;
     }
-    if (kind === 'comment' || kind === 'info') { overlayMode = kind === 'comment' ? 'comments' : 'info'; overlayPage = 0; renderOverlay(); return; }
+    if (kind === 'comment' || kind === 'info') {
+      if (isShorts() && inlineClassification?.open) inlineClassification.close();
+      overlayMode = kind === 'comment' ? 'comments' : 'info';
+      overlayPage = 0;
+      renderOverlay();
+      if (isShorts()) refs.overlayClose.focus({ preventScroll: true });
+      return;
+    }
     const token = version; actionBusy = true;
     try {
       const data = await api(`/api/knowledge/${encodeURIComponent(idOf(node))}/${kind}`, {}, { method: kind === 'like' && liked ? 'DELETE' : 'POST' });
       if (token !== version || !dialog.open) return;
       counts(data);
       if (kind === 'share') {
-        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(data.shareUrl); message('分享链接已复制'); }
+        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(data.shareUrl); if (token === version) message('分享链接已复制', true); }
         else message(data.shareUrl || '已生成分享链接');
       }
     } catch (error) { if (token === version) message(error.message); }
     finally { actionBusy = false; }
   }
-  function close() { if (document.fullscreenElement === dialog) void document.exitFullscreen().catch(() => {}); if (dialog?.open) dialog.close(); cleanup(); }
+  function close() {
+    if (document.fullscreenElement && (document.fullscreenElement === dialog || document.fullscreenElement === page?.host)) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    if (dialog?.open) dialog.close();
+    cleanup();
+  }
   function cleanup() {
+    clearTimeout(statusTimer);
     inlineClassification?.close();
     version++; requestController?.abort(); clearTransition(); stopMedia(); busy = false;
     if (oldOverflow !== undefined) { document.body.style.overflow = oldOverflow; oldOverflow = undefined; }
@@ -539,11 +584,18 @@
     if (endedEmbedded) document.body.append(dialog);
     endedEmbedded?.onClose?.();
     const endedPage = page; page = null;
+    if (endedPage) {
+      setToolsOpen(false);
+      refs.rail.append(refs.creatorAvatar);
+      refs.creatorAvatar.hidden = false;
+    }
     if (refs?.rail && refs.rail.parentNode !== dialog) dialog.append(refs.rail);
     dialog?.classList.toggle('is-shorts-page', false);
     dialog?.classList.toggle('is-shorts-feed', false);
     if (endedPage) document.body.append(dialog);
   }
+  // Fixed SVG geometry keeps the action icons independent of the installed icon font.
+  const glyph = path => `<svg class="shorts-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   function create() {
     dialog = document.createElement('dialog'); dialog.id = 'homeMediaViewer'; dialog.setAttribute('aria-label', '知识媒体详情');
     dialog.innerHTML = `<div class="home-reel-viewport" data-ref="viewport"><div class="home-reel-main" data-ref="main">
@@ -551,13 +603,51 @@
       <div class="home-reel-media-indicators" data-ref="mediaIndicators" role="group" aria-label="媒体轮播"></div>
       <div class="home-reel-top"><span class="home-reel-brand">知识发现</span><div><button data-ref="fullscreen" aria-label="全屏">⛶</button><button data-ref="close" aria-label="关闭知识详情">×</button></div></div>
       <button class="home-reel-media-nav is-left" data-ref="left" aria-label="上一个媒体">‹</button><button class="home-reel-media-nav is-right" data-ref="right" aria-label="下一个媒体">›</button>
-      <div class="home-reel-caption" data-ref="caption"><span data-ref="identity"></span><h2 data-ref="title"></h2><p data-ref="description"></p><button data-action="info" class="home-reel-more">查看完整信息</button></div>
+      <div class="home-reel-caption" data-ref="caption"><span data-ref="identity"></span><h2 data-ref="title"></h2><p data-ref="description"></p><button data-action="info" data-ref="detailLink" class="home-reel-more">查看完整信息</button></div>
       <div class="home-reel-bottom" data-ref="bottom"><span data-ref="counter"></span><span><i class="fa-regular fa-eye" aria-hidden="true"></i> <b data-ref="viewCount" data-knowledge-views=""></b> 次浏览</span><span>← → 切媒体 · ↑ 历史 · ↓ 随机</span></div>
       <button class="home-reel-center-play" data-ref="centerPlay" aria-label="播放视频" hidden>▶</button>
-      <div class="home-reel-playback" data-ref="playback" hidden><button data-ref="play" aria-label="播放">▶</button><button data-ref="mute" aria-label="关闭声音">关闭声音</button><span data-ref="time" class="home-reel-time">0:00 / 0:00</span></div>
+      <div class="home-reel-playback" data-ref="playback" hidden><button data-ref="play" aria-label="播放">▶</button><button data-ref="mute" aria-label="关闭声音"><span data-ref="muteLabel">关闭声音</span>
+        ${glyph('M11 4 5.5 9H2v6h3.5l5.5 5z M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14')}
+        ${glyph('M11 4 5.5 9H2v6h3.5l5.5 5z M16 9l6 6 M22 9l-6 6')}
+      </button><span data-ref="time" class="home-reel-time">0:00 / 0:00</span>
+      <button data-ref="expandVideo" class="shorts-only" aria-label="全屏">${glyph('M3 9V4h6 M15 4h6v5 M21 15v5h-6 M9 20H3v-5')}${glyph('M9 4v5H3 M21 9h-6V4 M15 20v-5h6 M3 15h6v5')}</button></div>
       <input data-ref="seek" class="home-reel-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="视频进度">
       <section class="home-reel-overlay" data-ref="overlay" hidden><header><strong data-ref="overlayTitle"></strong><button data-ref="overlayClose" aria-label="关闭信息">×</button></header><p data-ref="overlayText"></p><div class="home-reel-pages"><button data-ref="overlayPrev">上一页</button><span data-ref="overlayCount"></span><button data-ref="overlayNext">下一页</button></div><form data-ref="commentForm"><textarea data-ref="commentInput" maxlength="2000" rows="2" placeholder="写下评论…" aria-label="评论内容"></textarea><button type="submit">发送评论</button></form></section>
-      <aside class="home-reel-rail"><button data-action="quick-category" aria-label="快速分类"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i><small>分类</small></button><button data-action="quick-tags" aria-label="打标签"><i class="fa-solid fa-tags" aria-hidden="true"></i><small>标签</small></button><div data-ref="creatorAvatar" class="home-reel-creator-avatar"></div><button data-ref="relationGraph" class="home-reel-graph" aria-label="\u67e5\u770b\u77e5\u8bc6\u5173\u8054\u5173\u7cfb\u56fe"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i><small>\u5173\u7cfb\u56fe</small></button><button data-ref="uploadVideo" class="home-reel-upload" aria-label="上传视频"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><small>上传视频</small></button><input data-ref="videoFile" type="file" accept=".mp4,.webm,.avi,.mkv,.ogg,.mpeg" hidden><button data-action="favorite" data-ref="favorite" aria-label="收藏知识" aria-pressed="false"><i class="fa-regular fa-bookmark" aria-hidden="true"></i><small data-ref="favoriteLabel">收藏</small><b data-ref="favoriteCount">0</b></button><button data-action="like" data-ref="like" aria-label="点赞"><i class="fa-regular fa-heart" aria-hidden="true"></i><b data-ref="likeCount">0</b></button><button data-action="comment" aria-label="评论"><i class="fa-regular fa-comment" aria-hidden="true"></i><b data-ref="commentCount">0</b></button><button data-action="share" aria-label="转发"><i class="fa-solid fa-share" aria-hidden="true"></i><b data-ref="shareCount">0</b></button><button data-ref="up" aria-label="返回上一条浏览历史"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i><small>上一条历史</small></button><button data-ref="down" aria-label="向下随机翻页"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><small>随机下一条</small></button></aside>
+      <aside class="home-reel-rail" aria-label="知识操作">
+        <div data-ref="creatorAvatar" class="home-reel-creator-avatar"></div>
+        <button data-action="like" data-ref="like" aria-label="点赞" aria-pressed="false">
+          <i class="fa-regular fa-heart" aria-hidden="true"></i>
+          ${glyph('M12 21S2 15 2 8.6C2 3 8.5 1 12 6c3.5-5 10-3 10 2.6C22 15 12 21 12 21Z')}
+          <b data-ref="likeCount">0</b>
+        </button>
+        <button data-action="comment" data-ref="comment" aria-label="评论">
+          <i class="fa-regular fa-comment" aria-hidden="true"></i>
+          ${glyph('M21.5 11.5a9.3 8.8 0 0 1-9.5 9 11 11 0 0 1-4.5-1L2.8 21 4 16.5a8.4 8.4 0 0 1-1.5-5 9.5 9 0 0 1 19 0Z M8 11.5h.1 M12 11.5h.1 M16 11.5h.1')}
+          <b data-ref="commentCount">0</b>
+        </button>
+        <button data-action="favorite" data-ref="favorite" aria-label="收藏知识" aria-pressed="false">
+          <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
+          ${glyph('M5 5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5V21l-7-4.5L5 21Z')}
+          <small data-ref="favoriteLabel">收藏</small><b data-ref="favoriteCount">0</b>
+        </button>
+        <button data-action="share" aria-label="分享">
+          <i class="fa-solid fa-share" aria-hidden="true"></i>
+          ${glyph('M13.5 3 22 11l-8.5 8v-5C8 14 5 15.4 2 20 2.5 12 6 8.5 13.5 8Z')}
+          <b data-ref="shareCount">0</b>
+        </button>
+        <button data-ref="moreTools" class="shorts-only" aria-label="更多操作" aria-expanded="false" aria-controls="shortsTools">
+          ${glyph('M5 12h.01 M12 12h.01 M19 12h.01')}<b>更多</b>
+        </button>
+        <div id="shortsTools" data-ref="tools" role="group" aria-label="更多操作">
+          <button data-action="quick-category" aria-label="快速分类"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i>${glyph('M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z M2 10h20')}<small>分类</small></button>
+          <button data-action="quick-tags" aria-label="打标签"><i class="fa-solid fa-tags" aria-hidden="true"></i>${glyph('M3 3h9l9 9-9 9-9-9Z M8 8h.1')}<small>标签</small></button>
+          <button data-ref="relationGraph" class="home-reel-graph" aria-label="查看知识关联关系图"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>${glyph('M12 8v4M5 16v-4h14v4 M9 3h6v5H9Z M2 16h6v5H2Z M16 16h6v5h-6Z')}<small>关系图</small></button>
+          <button data-ref="uploadVideo" class="home-reel-upload" aria-label="上传视频"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>${glyph('M12 16V3 M6 9l6-6 6 6 M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4')}<small>上传视频</small></button>
+          <input data-ref="videoFile" type="file" accept=".mp4,.webm,.avi,.mkv,.ogg,.mpeg" hidden>
+        </div>
+        <button data-ref="up" aria-label="返回上一条浏览历史"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i><small>上一条历史</small></button>
+        <button data-ref="down" aria-label="向下随机翻页"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i><small>随机下一条</small></button>
+      </aside>
     </div></div><div class="home-reel-status" data-ref="status" role="status" aria-live="polite"></div>`;
     refs = Object.fromEntries(Array.from(dialog.querySelectorAll('[data-ref]')).map((el) => [el.dataset.ref, el]));
     refs.rail = dialog.querySelector('.home-reel-rail');
@@ -566,6 +656,20 @@
     document.body.append(dialog);
     refs.close.onclick = () => page?.mode==='relation' && page.onCollapse ? page.onCollapse() : page?.mode==='relation' ? close() : page ? window.setViewMode?.('app_home') : close(); dialog.addEventListener('close', () => { if (!dialog.open) cleanup(); });
     refs.left.onclick = () => moveMedia(-1); refs.right.onclick = () => moveMedia(1);
+    refs.moreTools.onclick = event => {
+      if (!isShorts() || busy || !node) return;
+      if (inlineClassification?.open) inlineClassification.close();
+      if (overlayMode) { overlayMode = ''; renderOverlay(); }
+      setToolsOpen(!toolsOpen(), event?.detail === 0);
+    };
+    const dismissTools = event => {
+      if (toolsOpen() && !event.target.closest?.('[data-ref="tools"],[data-ref="moreTools"]')) setToolsOpen(false);
+    };
+    window.addEventListener('pointerdown', dismissTools, true);
+    window.addEventListener('focusin', dismissTools);
+    refs.tools.addEventListener('click', event => {
+      if (toolsOpen() && event.target.closest('button')) setToolsOpen(false, true);
+    }, true);
     refs.relationGraph.onclick = () => { if(!page || busy || !node)return;window.openKnowledgeRelation?.(idOf(node)); };
     refs.uploadVideo.onclick = () => { if(page && !busy && !uploadBusy)refs.videoFile.click(); };
     refs.videoFile.onchange = () => uploadMedia(Array.from(refs.videoFile.files || []), 'video');
@@ -599,26 +703,46 @@
     };
     refs.seek.oninput = () => { const video = refs.stage.querySelector('video'); if (video && Number.isFinite(video.duration)) video.currentTime = Number(refs.seek.value) / 100 * video.duration; };
     refs.fullscreen.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await dialog.requestFullscreen(); } catch { message('当前浏览器不支持全屏'); } };
-    refs.overlayClose.onclick = () => { overlayMode = ''; renderOverlay(); };
+    // A dialog cannot enter fullscreen directly. Its host keeps the controls and media together.
+    refs.expandVideo.onclick = async () => {
+      try {
+        if (document.fullscreenElement === page.host) await document.exitFullscreen();
+        else await page.host.requestFullscreen();
+      } catch { message('当前浏览器不支持全屏', true); }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      const full = !!page && document.fullscreenElement === page.host;
+      refs.expandVideo.setAttribute('aria-label', full ? '退出全屏' : '全屏');
+      if (isShorts()) updateVideoControls();
+    });
+    refs.overlayClose.onclick = () => {
+      overlayMode = ''; renderOverlay();
+      if (isShorts()) refs.comment.focus({ preventScroll: true });
+    };
     refs.overlayPrev.onclick = () => { overlayPage--; renderOverlay(); }; refs.overlayNext.onclick = () => { overlayPage++; renderOverlay(); };
     refs.commentForm.onsubmit = async (event) => {
       event.preventDefault(); const content = refs.commentInput.value.trim(); if (!content || actionBusy) return;
       const token = version; actionBusy = true;
-      try { await api(`/api/knowledge/${encodeURIComponent(idOf(node))}/comments`, {}, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) }); if (token === version) { refs.commentInput.value = ''; await loadInteractions(token); message('评论已发送'); } }
+      try { await api(`/api/knowledge/${encodeURIComponent(idOf(node))}/comments`, {}, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) }); if (token === version) { refs.commentInput.value = ''; await loadInteractions(token); message('评论已发送', true); } }
       catch (error) { if (token === version) message(error.message); } finally { actionBusy = false; }
     };
     dialog.addEventListener('click', (event) => { const button = event.target.closest('[data-action]'); if (button?.dataset.action === 'quick-category') void quickTaxonomy('category'); else if (button?.dataset.action === 'quick-tags') void quickTaxonomy('tags'); else if (button) void action(button.dataset.action); });
     dialog.addEventListener('keydown', (event) => {
+      if (toolsOpen()) {
+        if (event.key === 'Escape') { event.preventDefault(); setToolsOpen(false, true); }
+        return;
+      }
       if (event.target.closest('[data-portrait-content]')) return;
+      if (overlayMode) { if (event.key === 'Escape') { event.preventDefault(); refs.overlayClose.onclick(); } return; }
       if (event.target.closest('input,textarea,select') || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (overlayMode) { if (event.key === 'Escape') { event.preventDefault(); overlayMode = ''; renderOverlay(); } return; }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
         event.preventDefault(); if (event.repeat) return;
         if (event.key === 'ArrowLeft') moveMedia(-1); else if (event.key === 'ArrowRight') moveMedia(1); else void randomPage(event.key === 'ArrowUp' ? -1 : 1);
       }
     });
     dialog.addEventListener('wheel', (event) => {
-      if (event.target.closest('[data-journey-sidebar],[data-portrait-content]')) return;
+      if (event.target.closest('[data-journey-sidebar],[data-portrait-content],[data-ref="tools"],.home-reel-overlay,.home-reel-image-caption p')) return;
+      if (toolsOpen()) setToolsOpen(false);
       event.preventDefault(); if (overlayMode || busy || Date.now() - wheelAt < 800) return;
       const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
       const delta = horizontal ? event.deltaX : event.deltaY;
@@ -672,7 +796,7 @@
     };
     refs.stage.addEventListener('pointerup', finishImageSwipe);
     refs.stage.addEventListener('pointercancel', finishImageSwipe);
-    dialog.addEventListener('pointerdown', (event) => { if (!event.target.closest('button,input,textarea,.home-reel-overlay,[data-journey-sidebar],[data-portrait-content]')) touchStart = { x: event.clientX, y: event.clientY }; });
+    dialog.addEventListener('pointerdown', (event) => { if (!event.target.closest('button,input,textarea,.home-reel-overlay,.reel-taxonomy-inline,[data-ref="tools"],[data-journey-sidebar],[data-portrait-content]')) touchStart = { x: event.clientX, y: event.clientY }; });
     dialog.addEventListener('pointerup', (event) => { if (!touchStart) return; const dx = event.clientX - touchStart.x, dy = event.clientY - touchStart.y; touchStart = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return; if (Math.abs(dx) > Math.abs(dy)) moveMedia(dx < 0 ? 1 : -1); else void randomPage(dy < 0 ? 1 : -1); });
     dialog.addEventListener('pointercancel', () => { touchStart = null; });
     // Canvas selection updates the node hash while the same embedded viewer stays open.
@@ -692,8 +816,12 @@
     embedded = options.embedded || null;
     page = options.page || null;
     dialog.classList.toggle('is-shorts-page', !!page);
-    dialog.classList.toggle('is-shorts-feed', !!page && page.mode !== 'relation');
-    if (page && page.mode !== 'relation') refs.main.append(refs.rail);
+    dialog.classList.toggle('is-shorts-feed', isShorts());
+    if (isShorts()) {
+      refs.main.append(refs.rail);
+      refs.caption.append(refs.creatorAvatar);
+      setToolsOpen(false);
+    }
     if (page?.host) page.host.appendChild(dialog);
     dialog.classList.toggle('is-canvas-preview', !!embedded);
     if (embedded?.host) embedded.host.appendChild(dialog);

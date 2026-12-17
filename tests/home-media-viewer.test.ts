@@ -5,7 +5,7 @@ function setup(play?: (video: any) => Promise<void>, videosOnly = false) {
   let refs: Record<string, any> = {};
   const elements: any[] = [];
   class Element {
-    tag: string; children: any[] = []; handlers: Record<string, Function[]> = {}; dataset: any = {}; style: any = {}; open = false; textContent = ''; value = ''; hidden = false; paused = true; duration = 60; currentTime = 0; isConnected = true;
+    tag: string; children: any[] = []; handlers: Record<string, Function[]> = {}; dataset: any = {}; style: any = { setProperty(key: string, value: string) { Object.assign(this, { [key]: value }); } }; open = false; textContent = ''; value = ''; hidden = false; paused = true; duration = 60; currentTime = 0; isConnected = true;
     classes = new Set<string>();
     classList = { toggle: (name: string, force?: boolean) => { if (force ?? !this.classes.has(name)) this.classes.add(name); else this.classes.delete(name); }, contains: (name: string) => this.classes.has(name) };
     constructor(tag: string) { this.tag = tag; }
@@ -23,20 +23,26 @@ function setup(play?: (video: any) => Promise<void>, videosOnly = false) {
   }
   const listeners: Record<string,Function> = {};
   const graphRequests:string[]=[];
-  const window: any = { openKnowledgeRelation:(id:string)=>graphRequests.push(id), getCurrentDbParam:()=> 'mine', kbViewMode:'shorts', authUser:{id:1}, addEventListener(name:string,fn:Function) { listeners[name]=fn; } };
+  const location = { origin: 'https://example.test', search: '?db=mine' };
+  const window: any = { location, openKnowledgeRelation:(id:string)=>graphRequests.push(id), getCurrentDbParam:()=> 'mine', kbViewMode:'shorts', authUser:{id:1}, addEventListener(name:string,fn:Function) { listeners[name]=fn; } };
   const body = new Element('body'); body.style.overflow = 'auto';
   const requests: string[] = [];
   const saves:any[]=[];
-  const first = { id: 'one', name: '一', images: ['/a.jpg', '/b.jpg'], videos: ['/c.mp4'], covers: ['/c-cover.jpg'] };
-  const second = { id: 'two', name: '二', images: ['/d.jpg'], videos: ['/e.mp4'] };
+  const first = { id: 'one', name: '一', images: ['/static/uploads/a.jpg', '/static/uploads/b.jpg'], videos: ['/static/uploads/c.mp4'], covers: ['/static/uploads/c-cover.jpg'] };
+  const second = { id: 'two', name: '二', images: ['/static/uploads/d.jpg'], videos: ['/static/uploads/e.mp4'] };
   if (videosOnly) { first.images = []; second.images = []; }
-  const document = { body, activeElement: new Element('button'), createElement: (tag: string) => { const el = new Element(tag); elements.push(el); return el; } };
-  new Function('window', 'document', 'location', 'fetch', 'navigator', source)(window, document, { origin: 'https://example.test', search: '?db=mine' }, async (url: URL, options:any) => {
+  const document = {
+    body, activeElement: new Element('button'), fullscreenElement: null as unknown,
+    addEventListener(name: string, fn: Function) { listeners[name] = fn; },
+    async exitFullscreen() { this.fullscreenElement = null; listeners.fullscreenchange!(); },
+    createElement: (tag: string) => { const el = new Element(tag); elements.push(el); return el; },
+  };
+  new Function('window', 'document', 'location', 'fetch', 'navigator', source)(window, document, location, async (url: URL, options:any) => {
     if(url.pathname==='/api/kb/nodes/update')saves.push(JSON.parse(options.body));
     requests.push(url.toString());
-    return { ok: true, json: async () => url.pathname.startsWith('/api/kb/upload-') ? {url:'/uploaded.'+(url.pathname.endsWith('image')?'png':'mp4')} : url.pathname.endsWith('/random') ? { node: second } : url.pathname === '/api/kb/node' ? { node: url.searchParams.get('id') === 'two' ? second : first } : { comments: [], likeCount: 2 } };
+    return { ok: true, json: async () => url.pathname.startsWith('/api/kb/upload-') ? {url:'/static/uploads/uploaded.'+(url.pathname.endsWith('image')?'png':'mp4')} : url.pathname.endsWith('/random') ? { node: second } : url.pathname === '/api/kb/node' ? { node: url.searchParams.get('id') === 'two' ? second : first } : { comments: [], likeCount: 2 } };
   }, {});
-  return { viewer: window.homeKnowledgeMediaViewer, get refs() { return refs; }, body, elements, requests, listeners, saves, graphRequests };
+  return { viewer: window.homeKnowledgeMediaViewer, get refs() { return refs; }, document, body, elements, requests, listeners, saves, graphRequests };
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -68,21 +74,69 @@ test('shorts feed removes the top toolbar and overlays its action rail inside th
   expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-top { display: none; }');
   expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-rail {');
   expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-creator-avatar {');
-  expect(styles).toContain('bottom: clamp(72px, 10vh, 112px);');
-  expect(source).toContain('data-ref="creatorAvatar"');
-  expect(source).toContain('setCreatorAvatar(node);');
-  expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-rail small { display: none; }');
-  expect(styles).toContain('background: transparent;');
-  expect(styles).toContain('font-size: 23px;');
-  expect(source).toContain('data-ref="favoriteCount"');
-  expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-rail b {');
-  expect(styles).toContain('[data-ref="up"],');
-  expect(styles).toContain('[data-ref="down"] { display: none; }');
+  await tick();
+  expect(h.refs.creatorAvatar.parentNode).toBe(h.refs.caption);
+  expect(h.refs.tools.hidden).toBe(true);
+  expect(h.refs.likeCount.textContent).toBe('2');
+  expect(h.refs.commentCount.textContent).toBe('评论');
+  expect(h.refs.detailLink.textContent).toBe('一');
+  expect(h.refs.playback.hidden).toBe(false);
+  expect(h.refs.seek.hidden).toBe(false);
+  h.refs.moreTools.onclick();
+  expect(h.refs.tools.hidden).toBe(false);
+  dialog.handlers.keydown[0]({key:'Escape', preventDefault() {}});
+  expect(h.refs.tools.hidden).toBe(true);
+  h.refs.moreTools.onclick();
+  h.listeners.pointerdown({target:{closest:()=>null}});
+  expect(h.refs.tools.hidden).toBe(true);
+  h.refs.moreTools.onclick();
+  h.refs.mediaIndicators.children[1].onclick();
+  expect(h.refs.tools.hidden).toBe(true);
+  expect(h.refs.playback.hidden).toBe(true);
+  h.refs.moreTools.onclick();
   h.viewer.close();
   expect(dialog.classList.contains('is-shorts-feed')).toBe(false);
   expect(h.refs.rail.parentNode).toBe(dialog);
+  expect(h.refs.tools.hidden).toBe(false);
+  expect(h.refs.creatorAvatar.parentNode).toBe(h.refs.rail);
   h.viewer.open('one', { nodes: [{ id: 'one' }], page: { host, mode: 'relation' } });
   expect(dialog.classList.contains('is-shorts-feed')).toBe(false);
+});
+
+test('shorts keeps an exit control while paging from fullscreen video to an image', async () => {
+  const h = setup();
+  const host = {
+    appendChild() {},
+    async requestFullscreen() { h.document.fullscreenElement = host; h.listeners.fullscreenchange!(); },
+  };
+  h.viewer.open('one', {page: {host}});
+  await tick();
+  await h.refs.expandVideo.onclick();
+  expect(h.document.fullscreenElement).toBe(host);
+  h.refs.right.onclick();
+  expect(h.refs.seek.hidden).toBe(true);
+  expect(h.refs.time.hidden).toBe(true);
+  expect(h.refs.playback.hidden).toBe(false);
+  await h.refs.expandVideo.onclick();
+  expect(h.document.fullscreenElement).toBeNull();
+  expect(h.refs.playback.hidden).toBe(true);
+});
+
+test('shorts dismisses the action menu on a new node and keeps it separate from comments', async () => {
+  const h = setup();
+  h.viewer.open('one', {nodes: [{id:'one'}, {id:'two'}], page: {host:{appendChild(){}}}});
+  await tick();
+  h.refs.moreTools.onclick();
+  await h.refs.down.onclick();
+  expect(h.refs.tools.hidden).toBe(true);
+  expect(h.refs.detailLink.textContent).toBe('二');
+  const dialog = h.elements.find(element => element.tag === 'dialog');
+  dialog.handlers.click[0]({target:{closest:()=>({dataset:{action:'comment'}})}});
+  expect(h.refs.overlay.hidden).toBe(false);
+  h.refs.moreTools.onclick();
+  expect(h.refs.overlay.hidden).toBe(true);
+  expect(h.refs.tools.hidden).toBe(false);
+  expect(h.requests.some(url => url.includes('/moreTools'))).toBe(false);
 });
 
 test('shorts use clickable carousel indicators for mixed media and blur a video cover behind playback', async () => {
@@ -93,10 +147,13 @@ test('shorts use clickable carousel indicators for mixed media and blur a video 
   expect(h.refs.mediaIndicators.hidden).toBe(false);
   expect(h.refs.mediaIndicators.children).toHaveLength(3);
   h.refs.mediaIndicators.children[2].onclick();
-  const backdrop = h.refs.stage.children.find((element: any) => element.dataset.videoBackdrop);
-  expect(backdrop.src).toBe('/c-cover.jpg');
-  expect(h.refs.stage.querySelector('video')).toBeTruthy();
+  expect(h.refs.stage.querySelector('img').src).toBe('/static/uploads/b.jpg');
   expect(h.refs.mediaIndicators.children[2].classes.has('is-active')).toBe(true);
+  h.refs.mediaIndicators.children[0].onclick();
+  const backdrop = h.refs.stage.children.find((element: any) => element.dataset.videoBackdrop);
+  expect(backdrop.src).toBe('/static/uploads/c-cover.jpg');
+  expect(h.refs.stage.querySelector('video')).toBeTruthy();
+  expect(h.refs.mediaIndicators.children[0].classes.has('is-active')).toBe(true);
   const styles = readFileSync(new URL('../public/assets/styles/shorts-page.css', import.meta.url), 'utf8');
   expect(styles).toContain('#homeMediaViewer.is-shorts-feed .home-reel-media-nav { display: none !important; }');
   expect(styles).toContain('filter: blur(22px);');
@@ -139,7 +196,10 @@ test('journey follows route in both directions, reports loaded stations and fini
 
 test('collects mixed image/video lists safely and deduplicates media', () => {
   const h = setup();
-  expect(h.viewer.collectMedia({ images: '["/a.jpg","javascript:bad"]', image: '/a.jpg', videos: [{ url: '/b.mp4' }] })).toEqual([{ kind: 'image', url: '/a.jpg' }, { kind: 'video', url: '/b.mp4' }]);
+  expect(h.viewer.collectMedia({
+    images: '["/static/uploads/a.jpg","javascript:bad","/a.jpg","https://other.test/static/uploads/c.jpg"]',
+    image: '/static/uploads/a.jpg', videos: [{ url: '/static/uploads/b.mp4' }],
+  })).toEqual([{ kind: 'video', url: '/static/uploads/b.mp4' }, { kind: 'image', url: '/static/uploads/a.jpg' }]);
   expect(h.viewer.textPages('甲乙丙丁', 2)).toEqual(['甲乙', '丙丁']);
 });
 
@@ -147,9 +207,11 @@ test('left/right cycle media; old video pauses; close restores page scroll', asy
   const h = setup(); h.viewer.open('one'); await tick();
   expect(h.body.style.overflow).toBe('hidden');
   expect(h.refs.counter.textContent).toBe('1 / 3');
-  h.refs.right.onclick(); expect(h.refs.counter.textContent).toBe('2 / 3');
-  h.refs.right.onclick(); const video = h.refs.stage.querySelector('video'); expect(video.paused).toBe(false);
+  const video = h.refs.stage.querySelector('video'); expect(video.paused).toBe(false);
   h.refs.left.onclick(); expect(video.paused).toBe(true);
+  expect(h.refs.counter.textContent).toBe('3 / 3');
+  h.refs.right.onclick(); expect(h.refs.counter.textContent).toBe('1 / 3');
+  expect(h.refs.stage.querySelector('video').paused).toBe(false);
   h.viewer.close(); expect(h.body.style.overflow).toBe('auto');
 });
 
@@ -219,12 +281,10 @@ test('up traverses history without random fallback and opening a new card resets
 
 test('detail videos autoplay with sound by default and reopening restores sound default', async () => {
   const h = setup(); h.viewer.open('one'); await tick();
-  h.refs.right.onclick(); h.refs.right.onclick();
   const video = h.refs.stage.querySelector('video');
   expect(video.autoplay).toBe(true); expect(video.muted).toBe(false); expect(video.paused).toBe(false);
   h.refs.mute.onclick(); expect(video.muted).toBe(true);
   h.viewer.close(); h.viewer.open('one'); await tick();
-  h.refs.right.onclick(); h.refs.right.onclick();
   expect(h.refs.stage.querySelector('video').muted).toBe(false);
 });
 
@@ -232,7 +292,6 @@ for (const name of ['AbortError', 'NotAllowedError', 'NotSupportedError']) {
   test(`play rejection distinguishes ${name}`, async () => {
     const h = setup(() => Promise.reject(Object.assign(new Error(name), { name })));
     h.viewer.open('one'); await tick();
-    h.refs.right.onclick(); h.refs.right.onclick(); await tick();
     const status = h.refs.status.textContent;
     if (name === 'AbortError') expect(status).toBe('');
     if (name === 'NotAllowedError') expect(status).toContain('浏览器暂未允许');
@@ -244,9 +303,9 @@ test('late rejection from outgoing video cannot overwrite the new page status', 
   let rejectPlay: (error: any) => void = () => {};
   const h = setup(() => new Promise((_, reject) => { rejectPlay = reject; }));
   h.viewer.open('one', { nodes: [{ id: 'one' }, { id: 'two' }] }); await tick();
-  h.refs.right.onclick(); h.refs.right.onclick();
+  const rejectOutgoing = rejectPlay;
   await h.refs.down.onclick();
-  rejectPlay(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
+  rejectOutgoing(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
   await tick();
   expect(h.refs.title.textContent).toBe('二');
   expect(h.refs.status.textContent).toBe('');
@@ -306,6 +365,8 @@ test('playing hides details and progress; clicking the media reveals them on pau
 
 test('image details default to hidden, toggle on click and reset for the next image', async () => {
   const h = setup(); h.viewer.open('one'); await tick();
+  h.refs.right.onclick();
+  expect(h.refs.stage.querySelector('img').src).toBe('/static/uploads/a.jpg');
   expect(h.refs.caption.hidden).toBe(true);
   expect(h.refs.bottom.hidden).toBe(true);
   h.refs.stage.onclick();
@@ -351,13 +412,13 @@ test('shorts pastes images and uploads video as appended media on the current sc
   h.listeners.paste({target:{closest:()=>null},clipboardData:{items:[{kind:'file',type:'image/png',getAsFile:()=>file}]},preventDefault(){prevented=true;}});
   await tick();
   expect(prevented).toBe(true);
-  expect(h.saves[0]).toEqual({id:'one',images:['/uploaded.png'],appendImages:true});
-  expect(h.refs.stage.children[0].src).toBe('/uploaded.png');
+  expect(h.saves[0]).toEqual({id:'one',images:['/static/uploads/uploaded.png'],appendImages:true});
+  expect(h.refs.stage.children[0].src).toBe('/static/uploads/uploaded.png');
   expect(h.requests.find(url=>url.includes('/upload-image'))).toContain('db=mine');
   h.refs.videoFile.files=[new File(['video'],'clip.mp4',{type:'video/mp4'})];
   await h.refs.videoFile.onchange();
-  expect(h.saves[1]).toEqual({id:'one',videos:['/uploaded.mp4'],covers:[''],appendVideos:true,appendCovers:true});
-  expect(h.refs.stage.children[0].src).toBe('/uploaded.mp4');
+  expect(h.saves[1]).toEqual({id:'one',videos:['/static/uploads/uploaded.mp4'],covers:[''],appendVideos:true,appendCovers:true});
+  expect(h.refs.stage.children[0].src).toBe('/static/uploads/uploaded.mp4');
   prevented=false;
   h.listeners.paste({target:{closest:()=>({})},clipboardData:{items:[{kind:'file',type:'image/png',getAsFile:()=>file}]},preventDefault(){prevented=true;}});
   await tick();expect(prevented).toBe(false);expect(h.saves).toHaveLength(2);
