@@ -60,6 +60,7 @@
       return previous;
     }
     function down(e) {
+      if (window.kbGraphUI && window.kbGraphUI.mode !== 'pointer') return;
       if (gesture) { cancel(); stop(e); return; } // A second finger cancels the single-pointer gesture.
       if (e.button !== 0 || e.isPrimary === false) return;
       const start = point(e), node = hit(start);
@@ -71,6 +72,7 @@
       container.setPointerCapture(e.pointerId);
       timer = setTimeout(() => {
         if (!gesture || gesture.mode !== 'hold') return;
+        if (node.data?.('can_edit') === false) return;
         gesture.mode = 'connect';
         line.hidden = false;
         node.addClass('graph-connect-source');
@@ -112,7 +114,7 @@
           previous.node.emit('dbltap');
         } else {
           lastTap = { id: previous.node.id(), at: now };
-          if (!previous.node.selected()) previous.node.emit('tap');
+          if (window.kbGraphUI || !previous.node.selected()) previous.node.emit('tap');
           else window.kbGraphDetails?.open(previous.node.id());
         }
       } else lastTap = null;

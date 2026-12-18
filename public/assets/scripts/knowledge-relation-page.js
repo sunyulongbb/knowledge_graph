@@ -31,9 +31,68 @@
   }
   const panel=document.createElement('section');panel.id='knowledgeRelationPage';
   document.getElementById('applicationHomePanel').append(panel);
-  panel.innerHTML='<header class="relation-page-heading"><button type="button" data-back class="btn">← 返回</button><div><h1>知识关联关系图</h1><p data-status role="status"></p></div><label class="relation-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-find placeholder="\u67e5\u627e\u56fe\u4e2d\u77e5\u8bc6" aria-label="\u67e5\u627e\u56fe\u4e2d\u77e5\u8bc6"></label><select data-layout aria-label="\u5173\u7cfb\u56fe\u5e03\u5c40"><option value="cose">\u529b\u5bfc\u5411</option><option value="dagre">\u6a2a\u5411\u5206\u5c42</option><option value="dagre-tb">\u7eb5\u5411\u5206\u5c42</option><option value="concentric">\u540c\u5fc3\u73af</option><option value="circle">\u5706\u5f62</option><option value="breadthfirst">\u5c42\u7ea7\u6811</option><option value="grid">\u7f51\u683c</option></select><button type="button" class="btn" data-fit>适应画布</button><button type="button" class="btn" data-toggle-detail aria-expanded="true" aria-controls="relationDetailPanel">\u6536\u8d77\u8be6\u60c5</button><button type="button" class="btn" data-retry>重新加载</button></header><div class="relation-page-body"><div class="relation-canvas-wrap"><div class="relation-page-canvas" role="region" aria-label="知识关联关系图，可拖动和缩放"></div><div class="relation-legend"></div><div class="relation-zoom"><button type="button" data-zoom="1.2" aria-label="\u653e\u5927">+</button><button type="button" data-zoom="0.8333" aria-label="\u7f29\u5c0f">-</button></div></div><aside id="relationDetailPanel" class="relation-page-inspector"><div class="relation-detail-host"></div><div class="relation-detail-actions"><button type="button" class="btn" data-detail>\u5b8c\u6574\u8be6\u60c5</button><button type="button" class="btn" data-expand>\u5c55\u5f00\u5173\u8054</button></div></aside></div>';
+  panel.innerHTML='<header class="relation-page-heading"><button type="button" data-back class="btn">← 返回</button><div><h1>知识关联关系图</h1><p data-status role="status"></p></div><div class="relation-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-find placeholder="\u67e5\u627e\u56fe\u4e2d\u77e5\u8bc6" aria-label="\u67e5\u627e\u56fe\u4e2d\u77e5\u8bc6"></div><select data-layout aria-label="\u5173\u7cfb\u56fe\u5e03\u5c40"><option value="cose">\u529b\u5bfc\u5411</option><option value="dagre">\u6a2a\u5411\u5206\u5c42</option><option value="dagre-tb">\u7eb5\u5411\u5206\u5c42</option><option value="concentric">\u540c\u5fc3\u73af</option><option value="circle">\u5706\u5f62</option><option value="breadthfirst">\u5c42\u7ea7\u6811</option><option value="grid">\u7f51\u683c</option></select><button type="button" class="btn" data-fit>适应画布</button><button type="button" class="btn" data-toggle-detail aria-expanded="true" aria-controls="relationDetailPanel">\u6536\u8d77\u8be6\u60c5</button><button type="button" class="btn" data-retry>重新加载</button></header><div class="relation-page-body"><div class="relation-canvas-wrap"><div class="relation-page-canvas" role="region" aria-label="知识关联关系图，可拖动和缩放"></div><div class="relation-legend"></div><div class="relation-zoom"><button type="button" data-zoom="1.2" aria-label="\u653e\u5927">+</button><button type="button" data-zoom="0.8333" aria-label="\u7f29\u5c0f">-</button></div></div><aside id="relationDetailPanel" class="relation-page-inspector"><div class="relation-detail-host"></div><div class="relation-detail-actions"><button type="button" class="btn" data-detail>\u5b8c\u6574\u8be6\u60c5</button><button type="button" class="btn" data-expand>\u5c55\u5f00\u5173\u8054</button></div></aside></div>';
   const status=panel.querySelector('[data-status]'),inspector=panel.querySelector('aside'),canvas=panel.querySelector('.relation-page-canvas');
+  const searchInput=panel.querySelector('[data-find]'),searchHost=panel.querySelector('.relation-search');
+  const searchResults=document.createElement('div'),searchStatus=document.createElement('span');
+  searchResults.className='relation-search-results';searchResults.id='relationSearchResults';searchResults.hidden=true;
+  searchResults.setAttribute('role','listbox');searchResults.setAttribute('aria-label','图中知识搜索结果');
+  searchStatus.className='relation-search-status';searchStatus.setAttribute('data-find-status','');searchStatus.setAttribute('role','status');
+  searchInput.setAttribute('role','combobox');searchInput.setAttribute('aria-controls',searchResults.id);searchInput.setAttribute('aria-expanded','false');
+  searchHost.append(searchResults);searchHost.append(searchStatus);
+  const canvasState=document.createElement('div'),canvasStateText=document.createElement('p'),canvasStateRetry=document.createElement('button');
+  canvasState.className='relation-canvas-state';canvasState.hidden=true;canvasState.setAttribute('role','status');
+  canvasStateText.className='relation-canvas-state-text';canvasStateRetry.type='button';canvasStateRetry.textContent='重新加载';
+  canvasStateRetry.onclick=()=>window.loadKnowledgeRelation(current);
+  canvasState.append(canvasStateText);canvasState.append(canvasStateRetry);
+  panel.querySelector('.relation-canvas-wrap').append(canvasState);
   let cy=null,controller,version=0,current='',selected='',returnView='app_home',returnNode='',resize=null;
+  let searchMatches=[],activeSearch=-1;
+
+  function setCanvasState(kind,message=''){
+    canvasState.hidden=kind==='ready';canvasState.dataset.state=kind;canvasStateText.textContent=message;
+    canvasStateRetry.hidden=kind!=='error';canvas.setAttribute('aria-busy',String(kind==='loading'));
+  }
+  function dismissSearch(clear=false){
+    searchResults.hidden=true;searchInput.setAttribute('aria-expanded','false');searchInput.removeAttribute?.('aria-activedescendant');
+    activeSearch=-1;
+    if(clear){searchInput.value='';searchStatus.textContent='';searchMatches=[];}
+  }
+  function activateSearch(index){
+    if(!searchMatches.length)return;
+    activeSearch=(index+searchMatches.length)%searchMatches.length;
+    Array.from(searchResults.children).forEach((item,i)=>item.setAttribute('aria-selected',String(i===activeSearch)));
+    searchInput.setAttribute('aria-activedescendant','relationSearchResult-'+activeSearch);
+    searchResults.children[activeSearch]?.scrollIntoView?.({block:'nearest'});
+  }
+  function chooseSearch(index){
+    const node=searchMatches[index];if(!node||node.removed())return;
+    dismissSearch(true);select(node.data());searchInput.blur?.();
+  }
+  function renderSearch(){
+    const query=searchInput.value.trim().toLocaleLowerCase();
+    searchResults.replaceChildren();searchMatches=[];activeSearch=-1;
+    if(!cy||!query){dismissSearch();searchStatus.textContent='';highlight(selected);return;}
+    const matches=cy.nodes().filter(node=>String(node.data('label')||'').toLocaleLowerCase().includes(query)||node.id().toLocaleLowerCase().includes(query));
+    cy.elements().removeClass('is-dimmed is-neighbor');
+    if(matches.length){
+      const nearby=matches.length<=3?matches.closedNeighborhood():matches;
+      cy.elements().not(nearby).addClass('is-dimmed');matches.addClass('is-neighbor');
+    }
+    searchStatus.textContent=matches.length?`找到 ${matches.length} 个知识 · 选择结果可定位`:'图中没有匹配的知识';
+    searchMatches=Array.from(matches).slice(0,8);
+    if(!searchMatches.length){const empty=document.createElement('p');empty.textContent='没有匹配结果';searchResults.append(empty);}
+    searchMatches.forEach((node,index)=>{
+      const item=document.createElement('button');item.type='button';item.id='relationSearchResult-'+index;
+      item.setAttribute('role','option');item.setAttribute('aria-selected','false');
+      const name=document.createElement('strong'),kind=document.createElement('small');
+      name.textContent=node.data('label')||node.id();kind.textContent=node.data('group')||node.id();
+      item.append(name);item.append(kind);item.onclick=()=>chooseSearch(index);
+      searchResults.append(item);
+    });
+    searchResults.hidden=false;searchInput.setAttribute('aria-expanded','true');
+    if(searchMatches.length)activateSearch(0);
+  }
 
   let detailsCollapsed=false;
   const expanded=new Set(),expanding=new Set(),relationCache=new Map();
@@ -57,7 +116,23 @@
       if(nodeId===selected||!cy)return;const node=cy.getElementById(nodeId);if(node.empty())return;select(node.data(),false);void expandNode(nodeId);
     }}});
   }
-  function select(data,preview=true){highlight(data.id);centerSelection(data.id);selected=data.id;if(preview)showSharedDetail(data.id);}
+  function updateExpandAction(){
+    const button=panel.querySelector('[data-expand]');
+    const busy=expanding.has(selected),done=expanded.has(selected);
+    button.disabled=!cy||!selected||busy||done;
+    button.textContent=busy?'正在展开关联…':done?'关联已展开':'展开关联';
+  }
+  function select(data,preview=true){
+    selected=data.id;dismissSearch(true);
+    if(cy){
+      cy.nodes(':selected').unselect?.();
+      const node=cy.nodes().filter(item=>item.id()===data.id);
+      if(node.length)node.select();
+      highlight(data.id);centerSelection(data.id);
+    }
+    updateExpandAction();
+    if(preview)showSharedDetail(data.id);
+  }
   window.closeKnowledgeRelation=()=>{version++;if(window.homeKnowledgeMediaViewer?.isRelation?.())window.homeKnowledgeMediaViewer.close();controller?.abort();resize?.disconnect();resize=null;cy?.destroy();cy=null;expanded.clear();expanding.clear();relationCache.clear();};
   window.openKnowledgeRelation=(id)=>{
     if(window.kbViewMode!=='knowledge_graph'){returnView=window.kbViewMode||'app_home';returnNode=new URLSearchParams(location.hash.slice(1)).get('node')||'';}
@@ -70,7 +145,7 @@
   async function expandNode(id,onlyId=''){
     if(!cy||expanding.has(id))return;
     if(expanded.has(id)&&!onlyId)return;
-    const token=version,graph=cy;expanding.add(id);
+    const token=version,graph=cy;expanding.add(id);updateExpandAction();
     status.textContent='\u6b63\u5728\u52a0\u8f7d\u5173\u8054\u2026';
     try{
       let data=relationCache.get(id);
@@ -99,23 +174,25 @@
 
       });
       expanded.add(id);graph.getElementById(id).addClass('is-expanded');highlight(selected);refreshGraphSummary();
+      if(window.homeKnowledgeMediaViewer?.isRelation?.())window.homeKnowledgeMediaViewer.updateFeed?.(graph.nodes().map(node=>({id:node.id(),name:node.data('label')})));
+      if(searchInput.value.trim())renderSearch();
       const legend=panel.querySelector('.relation-legend'),seen=new Set(Array.from(legend.children).map(item=>item.textContent));
       for(const item of newNodes)if(!seen.has(item.data.group)){seen.add(item.data.group);const label=document.createElement('span');label.textContent=item.data.group;label.style.setProperty('--legend-color',item.data.color);legend.append(label);}
     }catch(error){if(token===version&&error.name!=='AbortError')status.textContent=error.message;}
-    finally{if(token===version)expanding.delete(id);}
+    finally{if(token===version){expanding.delete(id);updateExpandAction();}}
   }
   window.loadKnowledgeRelation=async function(id=''){
     id=clean(id||new URLSearchParams(location.hash.slice(1)).get('node'));
     window.closeKnowledgeRelation();const token=version;current=id;selected='';
-panel.querySelector('.relation-legend').replaceChildren();panel.querySelector('[data-find]').value='';
-    if(!id){status.textContent='请从知识卡片的关系图按钮进入。';return;}
-    status.textContent='正在加载关联知识…';controller=new AbortController();
+    panel.querySelector('.relation-legend').replaceChildren();dismissSearch(true);updateExpandAction();
+    if(!id){status.textContent='请从知识卡片的关系图按钮进入。';setCanvasState('empty',status.textContent);return;}
+    status.textContent='正在加载关联知识…';setCanvasState('loading',status.textContent);controller=new AbortController();
     try{
       const url=new URL('/api/kb/node/graph',location.origin),db=window.getCurrentDbParam();if(db)url.searchParams.set('db',db);url.searchParams.set('id',id);url.searchParams.set('direction','both');
       const response=await fetch(url,{signal:controller.signal});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||`加载失败（${response.status}）`);if(token!==version)return;
       relationCache.set(id,data);
       const elements=relationElements(data,id),nodes=elements.filter(item=>!item.data.source);
-      if(!nodes.length){status.textContent='知识不存在或无权访问。';return;}
+      if(!nodes.length){status.textContent='知识不存在或无权访问。';setCanvasState('empty',status.textContent);return;}
       status.textContent=`${nodes.length} 个知识 · ${elements.length-nodes.length} 条关系${elements.length===nodes.length?' · 暂无关联关系':''}`;
       select((nodes.find(item=>item.data.id===id)||nodes[0]).data);
 
@@ -135,10 +212,12 @@ panel.querySelector('.relation-legend').replaceChildren();panel.querySelector('[
       ],layout:layoutOptions(panel.querySelector('[data-layout]').value||'cose')});
       if(typeof ResizeObserver==='function'){resize=new ResizeObserver(()=>{cy?.resize();});resize.observe(canvas);}
       expanded.add(id);
+      select((nodes.find(item=>item.data.id===id)||nodes[0]).data,false);
+      setCanvasState('ready');
       cy.on('grab','node',event=>{event.target.stop();event.target.removeScratch('relationReservedBox');});
       cy.on('tap','node',event=>{select(event.target.data());void expandNode(event.target.data().id);});
       cy.on('dbltap','node',event=>{void expandNode(event.target.data().id);});
-    }catch(error){if(token===version&&error.name!=='AbortError')status.textContent=error.message;}
+    }catch(error){if(token===version&&error.name!=='AbortError'){status.textContent=error.message;setCanvasState('error',error.message);}}
   };
   function setDetailsCollapsed(collapsed){
     detailsCollapsed=collapsed;
@@ -146,19 +225,32 @@ panel.querySelector('.relation-legend').replaceChildren();panel.querySelector('[
     const button=panel.querySelector('[data-toggle-detail]');
     button.textContent=detailsCollapsed?'\u5c55\u5f00\u8be6\u60c5':'\u6536\u8d77\u8be6\u60c5';
     button.setAttribute('aria-expanded',String(!detailsCollapsed));
-    if(detailsCollapsed)inspector.querySelectorAll('video').forEach(video=>video.pause());
+    if(detailsCollapsed){
+      inspector.querySelectorAll('video').forEach(video=>video.pause());
+      if(inspector.contains?.(document.activeElement))button.focus?.();
+    }
     else if(selected)showSharedDetail(selected);
     cy?.resize();
   }
   panel.querySelector('[data-toggle-detail]').onclick=()=>setDetailsCollapsed(!detailsCollapsed);
-  panel.querySelector('[data-layout]').onchange=event=>cy?.layout(layoutOptions(event.target.value,true)).run();
-  panel.querySelector('[data-find]').oninput=event=>{
-    if(!cy)return;const query=event.target.value.trim().toLocaleLowerCase();
-    if(!query){highlight('');return;}
-    const matches=cy.nodes().filter(node=>String(node.data('label')).toLocaleLowerCase().includes(query));
-    cy.elements().removeClass('is-dimmed is-neighbor');
-    if(matches.length){const nearby=matches.closedNeighborhood();cy.elements().not(nearby).addClass('is-dimmed');matches.select();cy.animate({fit:{eles:nearby,padding:80},duration:350});}
+  panel.querySelector('[data-layout]').onchange=event=>cy?.layout(layoutOptions(event.target.value,!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)).run();
+  searchInput.oninput=renderSearch;
+  searchInput.onfocus=()=>{if(searchInput.value.trim())renderSearch();};
+  searchInput.onkeydown=event=>{
+    if(event.isComposing)return;
+    if(event.key==='Escape'){
+      dismissSearch(true);highlight(selected);searchInput.blur?.();event.stopPropagation();return;
+    }
+    if(searchResults.hidden||!searchMatches.length)return;
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+      event.preventDefault();activateSearch(activeSearch+(event.key==='ArrowDown'?1:-1));
+    }else if(event.key==='Enter'){
+      event.preventDefault();chooseSearch(activeSearch<0?0:activeSearch);
+    }
   };
+  document.addEventListener('pointerdown',event=>{
+    if(!searchHost.contains?.(event.target))dismissSearch();
+  });
   panel.querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{if(cy)cy.zoom({level:cy.zoom()*Number(button.dataset.zoom),renderedPosition:{x:canvas.clientWidth/2,y:canvas.clientHeight/2}});});
   panel.querySelector('[data-back]').onclick=()=>window.setViewMode(returnView,{targetNodeId:returnNode});
   panel.querySelector('[data-fit]').onclick=()=>cy?.fit(undefined,65);

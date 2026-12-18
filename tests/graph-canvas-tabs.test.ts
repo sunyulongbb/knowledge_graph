@@ -24,7 +24,7 @@ function setup(user: any = {id:1}) {
       if(init.method==='PUT'){const item={...body,id:path,revision:body.revision+1};saved.set(path,item);return Response.json(item);}
       if(init.method==='DELETE'){saved.delete(path);return Response.json({ok:true});}
       return Response.json(path?saved.get(path):{items:[...saved.values()]});
-    },window:{authUser:user,addEventListener:(name:string,fn:any)=>events.set(name,fn)} });
+    },window:{getCurrentDbParam:()=>'mine',authUser:user,addEventListener:(name:string,fn:any)=>events.set(name,fn)} });
   runInContext(readFileSync('public/js/cytoscape.min.js','utf8'),context);
   runInContext(`window.kbCy=module.exports({headless:true,elements:[{data:{id:'entity/a',label:'A'},position:{x:30,y:40}}],layout:{name:'preset'}});const nativeAdd=window.kbCy.add.bind(window.kbCy);window.kbCy.add=(elements)=>nativeAdd(JSON.parse(JSON.stringify(elements)));window.kbGraphConnect={cancel(){}};`,context);
   runInContext(readFileSync('public/assets/scripts/graph-canvases.js','utf8'),context);

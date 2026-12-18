@@ -22,8 +22,7 @@
   }
   function counters() {
     const cy=window.kbCy; if (!cy) return;
-    document.getElementById('cyCountAll').textContent=`全部 (${cy.nodes().length})`;
-    document.getElementById('visStatusText').textContent=`节点 ${cy.nodes().length} · 边 ${cy.edges().length}`;
+    window.kbGraphUI?.refresh();
     const empty=document.getElementById('graphCanvasEmpty');if(empty)empty.hidden=!active || cy.nodes().length>0;
     window.kbData={nodes:cy.nodes().map(n=>n.data()),edges:cy.edges().map(e=>e.data())};
   }
@@ -40,6 +39,7 @@
     const browse = !active && defaultView === 'browse';
     if (typeof list.contains === 'function' && list.contains('is-canvas-browse') === browse) return;
     list.toggle('is-canvas-browse', browse);
+    window.kbGraphUI?.syncCanvas();
     if (typeof window.requestAnimationFrame === 'function') {
       window.requestAnimationFrame(() => { try { window.kbCy?.resize(); } catch {} });
     }
@@ -120,10 +120,12 @@
       bind();
       window.kbExpandedOutgoingNodeIds = new Set();
       const cy=window.kbCy;
+      window.kbGraphUI?.reset(true);
       cy.stop();cy.elements().stop();
       cy.batch(()=>{cy.elements().remove();cy.add([...(graph.nodes || []),...(graph.edges || [])]);});
       cy.resize();cy.viewport({zoom:graph.zoom || 1,pan:graph.pan || {x:0,y:0}});
       counters();
+      window.kbGraphUI?.syncCanvas();
       cleanSignature = signature();
     } finally {applying=false;}
   }
@@ -135,7 +137,11 @@
       const item=id?items.find(i=>i.id===id):null;
       const data=item?await api('/'+id):null;
       if(token!==generation) return;
-      if(!active) explore=snapshot();
+      if(!active) {
+        explore=snapshot();
+        // Preserve type labels, descriptions and permissions in memory only.
+        for (const item of explore.nodes) item.data = {...window.kbCy.getElementById(item.data.id).data()};
+      }
       viewGeneration++;active=item;dirty=false;
       if(item) {
         item.revision=data.revision;

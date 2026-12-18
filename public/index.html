@@ -117,17 +117,11 @@
   </script>
   <script src="/js/cytoscape.min.js?v=20261023"></script>
   <script src="/assets/scripts/report-visuals.js?v=20261030-1"></script>
-  <script src="https://unpkg.com/cytoscape-edgehandles@4.0.1/cytoscape-edgehandles.js"></script>
+  <script src="/js/cytoscape-edgehandles.js?v=20261217"></script>
   <script src="/js/cytoscape-dagre.min.js?v=20261023"></script>
-  <script>
-    if (typeof cytoscape !== 'undefined') {
-      if (typeof cytoscapeEdgehandles !== 'undefined') cytoscape.use(cytoscapeEdgehandles);
-      if (typeof cytoscapeDagre !== 'undefined') cytoscape.use(cytoscapeDagre);
-    }
-  </script>
   <link rel="stylesheet" href="/assets/styles/graph-canvases.css?v=20261012-relation-edit" />
   <link rel="stylesheet" href="/assets/styles/graph-connect.css?v=20261011" />
-  <script src="/assets/scripts/graph-connect.js?v=20261012-canvas-details"></script>
+  <script src="/assets/scripts/graph-connect.js?v=20261217-1"></script>
   <script src="/assets/scripts/banner-upload.js?v=20260927-1"></script>
   <script src="/assets/scripts/app-settings.js?v=20261028-knowledge-sync"></script>
   <script src="/assets/scripts/pagination.js?v=20261008-pagination"></script>
@@ -2006,6 +2000,7 @@
 <link rel="stylesheet" href="/assets/styles/system-ui.css?v=20261209-3">
 <link rel="stylesheet" href="/assets/styles/social.css?v=4">
 <link rel="stylesheet" href="/assets/styles/recommendation-refinement.css?v=4">
+  <link rel="stylesheet" href="/assets/styles/graph-workspace.css?v=20261217-1" />
 </head>
 
 <body>
@@ -3486,71 +3481,38 @@
         </style>
 
         <!-- 图谱可视化面板 -->
-        <div id="cywrap" class="panel vis-panel" style="display: none">
+        <div id="cywrap" class="panel vis-panel is-canvas-browse" style="display: none">
           <!-- status element kept for setStatus() JS compat -->
           <div id="status" style="display:none">
             <div class="spinner" style="display:none"></div><span></span>
           </div>
-          <div class="graph-canvas-bar"><div id="graphCanvasTabs" class="graph-canvas-tabs" role="tablist" aria-label="关系画布"></div><button id="graphCanvasSave" type="button" class="btn sm" disabled title="保存画布（Ctrl+S）" aria-label="保存画布">保存</button><button id="graphCanvasRefresh" type="button" class="btn sm" title="刷新当前画布" aria-label="刷新当前画布">刷新</button><button id="graphCanvasNew" type="button" class="btn sm">＋ 新建画布</button><button id="graphCanvasDetach" type="button" class="btn sm" hidden title="只移出画布，不删除知识或关系">移出选中</button><button id="graphCanvasRename" type="button" class="btn sm" disabled>重命名</button><button id="graphCanvasDelete" type="button" class="btn sm" disabled>删除画布</button><span id="graphCanvasStatus" class="graph-canvas-status" role="status"></span></div>
-          <!-- Top search bar -->
-          <div class="vis-topbar">
-            <div class="vis-topbar-group" role="group" aria-label="图谱数据">
-              <button id="cy_btnLoadSnippet" class="vis-tool-btn" title="加载图谱">
-                <i class="fa-solid fa-diagram-project"></i>
-              </button>
-              <button id="cy_btnSaveSnapshot" class="vis-tool-btn" title="保存关系图快照">
-                <i class="fa-regular fa-floppy-disk"></i>
-              </button>
-              <button id="cy_btnDeleteEdge" class="vis-tool-btn" title="删除选中边" disabled>
-                <i class="fa-regular fa-trash-can"></i>
-              </button>
+          <div class="gw-head">
+            <h1><span data-gi="graph"></span>知识关联关系图</h1>
+            <div id="cyCountAll" class="gw-count"></div>
+            <div class="gw-actions">
+              <label class="gw-layout"><i data-gi="layout"></i>
+                <select id="cyLayoutSelect" aria-label="图谱布局">
+                  <option value="smart" selected>智能布局</option>
+                  <option value="cose">力导向布局</option>
+                  <option value="dagre">Dagre 层级布局</option>
+                  <option value="grid">网格布局</option>
+                  <option value="circle">圆形布局</option>
+                  <option value="breadthfirst">层次布局</option>
+                  <option value="concentric">同心圆布局</option>
+                  <option value="random">随机布局</option>
+                </select>
+                <i data-gi="down"></i>
+              </label>
+              <button id="cy_btnRunLayout" data-gi="refresh" title="重新布局" disabled></button>
+              <b class="gw-divider"></b>
+              <button id="cy_btnFilter" data-gi="filter" title="筛选" disabled><span>筛选</span></button>
+              <button id="cy_btnStyleConfig" data-gi="style" title="样式配置"><span>样式</span></button>
+              <button id="cy_btnScreenshot" data-gi="export" title="导出全图 PNG" disabled><span>导出</span></button>
+              <button id="cy_btnSaveSnapshot" data-gi="save" title="保存快照" class="gw-primary" disabled><span>保存快照</span></button>
             </div>
-            <div class="vis-topbar-group" role="group" aria-label="选择工具">
-              <button id="cy_btnPointer" class="vis-tool-btn active" title="选择工具">
-                <i class="fa-solid fa-arrow-pointer"></i>
-              </button>
-              <button id="cy_btnSelect" class="vis-tool-btn" title="框选">
-                <i class="fa-solid fa-vector-square"></i>
-              </button>
-              <button id="cy_btnComment" class="vis-tool-btn" title="标注">
-                <i class="fa-regular fa-comment-dots"></i>
-              </button>
-            </div>
-            <div class="vis-topbar-group" role="group" aria-label="显示与筛选">
-              <button id="cy_btnFilter" class="vis-tool-btn" title="筛选节点">
-                <i class="fa-solid fa-filter"></i>
-              </button>
-              <button id="cy_btnLegendToggle" class="vis-tool-btn" title="图例">
-                <i class="fa-solid fa-chart-pie"></i>
-              </button>
-              <button id="cy_btnScreenshot" class="vis-tool-btn" title="截图导出">
-                <i class="fa-solid fa-scissors"></i>
-              </button>
-            </div>
-            <div class="vis-topbar-group" role="group" aria-label="布局">
-              <select id="cyLayoutSelect" class="vis-layout-select">
-                <option value="cose" selected>力导向布局</option>
-                <option value="dagre">Dagre 层级布局</option>
-                <option value="grid">网格布局</option>
-                <option value="circle">圆形布局</option>
-                <option value="breadthfirst">层次布局</option>
-                <option value="concentric">同心圆布局</option>
-                <option value="random">随机布局</option>
-              </select>
-              <button id="cy_btnRunLayout" class="vis-tool-btn" title="应用布局">
-                <i class="fa-solid fa-sitemap"></i>
-              </button>
-              <button id="cy_btnLayout" class="vis-tool-btn" title="重新布局">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-              </button>
-            </div>
-            <div class="vis-topbar-spacer"></div>
-            <button id="cy_btnSettings" class="vis-topbar-btn" title="筛选设置">
-              <i class="fa-solid fa-sliders"></i>
-            </button>
           </div>
-          <!-- Main canvas area with left/right toolbars -->
-          <div class="vis-canvas-area">
+          <div class="graph-canvas-bar"><div id="graphCanvasTabs" class="graph-canvas-tabs" role="tablist" aria-label="关系画布"></div><button id="graphCanvasSave" type="button" class="btn sm" disabled title="保存画布（Ctrl+S）" aria-label="保存画布">保存</button><button id="graphCanvasRefresh" data-gi="refresh" type="button" class="btn sm" title="刷新当前画布" aria-label="刷新当前画布"><span>刷新</span></button><button id="graphCanvasNew" type="button" data-gi="plus" class="btn sm" aria-label="新建画布"><span>新建画布</span></button><button id="graphCanvasDetach" type="button" class="btn sm" hidden title="只移出画布，不删除知识或关系">移出选中</button><button id="graphCanvasRename" type="button" class="btn sm" disabled>重命名</button><button id="graphCanvasDelete" type="button" class="btn sm" disabled>删除画布</button><span id="graphCanvasStatus" class="graph-canvas-status" role="status"></span></div>
+          <div class="gw-main vis-canvas-area">
             <!-- 本体树：拖拽分类到画布即可新建该类型节点 -->
             <aside id="visOntologyPanel" class="vis-ontology-panel" aria-label="本体分类，可拖拽到画布新建节点">
               <div class="vis-ontology-panel__head">
@@ -3566,33 +3528,120 @@
               <div id="visOntologyTree" class="vis-ontology-tree" aria-label="本体分类树"></div>
               <div id="visOntologyPanelStatus" class="vis-ontology-panel__status" role="status" aria-live="polite"></div>
             </aside>
-      <div class="header-nav">
-        <button id="btnMobileMenuToggle" class="mobile-menu-toggle" type="button" aria-label="切换导航菜单" aria-expanded="false" aria-controls="mobileNavMenu">
-          <i class="fa-solid fa-bars" aria-hidden="true"></i>
-        </button>
-        <nav id="mobileNavMenu" class="view-toggle" role="tablist" aria-label="视图切换">
-            </div>
-            <!-- Cytoscape canvas -->
+
             <div class="vis-graph-body">
-              <!-- Loading overlay -->
-              <div id="cyLoadingOverlay" class="vis-loading-overlay" style="display:none">
-                <div class="vis-loading-spinner"></div>
-                <div class="vis-loading-text">加载图谱数据…</div>
+              <div id="cy"></div>
+              <div id="graphCanvasEmpty" class="graph-canvas-empty" hidden><strong>从一条知识开始</strong><span>选中右侧推荐卡片，拖入画布；也可从左侧本体新建节点。</span></div>
+              <div class="gw-search gw-float">
+                <i data-gi="search"></i>
+                <input id="gwSearch" type="search" placeholder="搜索知识名称或 ID" aria-label="搜索知识名称或 ID" autocomplete="off" role="combobox" aria-controls="gwResults" aria-expanded="false" />
+                <kbd>/</kbd>
+                <div id="gwResults" class="gw-float" role="listbox" hidden></div>
               </div>
-              <!-- Legend overlay -->
-              <div id="cyLegend" class="vis-legend">
-                <strong class="vis-legend-title">图例</strong>
-                <div id="cyLegendContent"></div>
+              <div class="gw-tools gw-float" role="group" aria-label="画布工具">
+                <button id="cy_btnPointer" data-gi="pointer" title="选择与拖动" class="active"></button>
+                <button id="cy_btnSelect" data-gi="box" title="框选"></button>
+                <button id="cy_btnComment" data-gi="note" title="标注节点"></button>
+                <hr>
+                <button id="gwPath" data-gi="path" title="查找关联路径" disabled></button>
+                <button id="gwCenter" data-gi="locate" title="定位中心节点"></button>
+                <button id="gwEdit" data-gi="edit" title="切换知识编辑面板"></button>
+                <button id="gwHelp" data-gi="help" title="操作指南"></button>
               </div>
-              <div class="vis-style-dock">
-                <button id="cy_btnStyleConfig" class="vis-tool-btn vis-style-dock-btn" title="样式配置">
-                  <i class="fa-solid fa-palette"></i>
+              <div class="gw-inspect-toggle gw-float"><button id="gwInspect" data-gi="panel" title="展开节点详情"><span id="gwSelectedName"></span></button></div>
+              <div class="gw-legend gw-float">
+                <button id="cy_btnLegendToggle" data-gi="layers" title="图例与高亮"><span>图例</span></button>
+                <div id="gwColors"></div>
+              </div>
+              <div class="gw-zoom gw-float" role="group" aria-label="视图控制">
+                <button id="cy_btnZoomOut" data-gi="minus" title="缩小"></button>
+                <button id="gwZoom" title="恢复 100% 缩放">100%</button>
+                <button id="cy_btnZoomIn" data-gi="plus" title="放大"></button>
+                <b class="gw-divider"></b>
+                <button id="cy_btnFit" data-gi="fit" title="适应全图"></button>
+                <button id="cy_btnFullscreen" data-gi="expand" title="切换全屏"></button>
+              </div>
+              <div id="gwStatus" class="gw-float" hidden><span id="gwStatusText" role="status"></span><button data-gi="close" title="清除筛选或退出工具"></button></div>
+              <div id="gwEmpty" class="gw-empty-state">
+                <svg class="gw-art" viewBox="0 0 320 156" fill="none" aria-hidden="true">
+                  <circle cx="160" cy="77" r="73" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 6"/>
+                  <ellipse cx="160" cy="77" rx="134" ry="53" stroke="currentColor" stroke-opacity=".16" transform="rotate(-13 160 77)"/>
+                  <path d="M54 95 92 34 160 77 93 136 54 95 160 77 225 19 274 63 222 122 160 77 274 63" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/>
+                  <g stroke="var(--surface-0)" stroke-width="4">
+                    <circle cx="54" cy="95" r="10" fill="#36b8ab"/><circle cx="92" cy="34" r="15" fill="#849ffa"/>
+                    <circle cx="93" cy="136" r="8" fill="#a282ed"/><circle cx="225" cy="19" r="9" fill="#f6ad54"/>
+                    <circle cx="274" cy="63" r="12" fill="#9b81fa"/><circle cx="222" cy="122" r="14" fill="#44c4b2"/>
+                  </g>
+                  <circle cx="160" cy="77" r="43" fill="currentColor" fill-opacity=".09"/>
+                  <circle cx="160" cy="77" r="33" fill="currentColor"/>
+                  <g stroke="white" stroke-width="2.7"><path d="M160 66 146 86H174Z"/><g fill="currentColor"><circle cx="160" cy="66" r="5"/><circle cx="146" cy="86" r="5"/><circle cx="174" cy="86" r="5"/></g></g>
+                </svg>
+                <h3>从一条知识开始探索</h3>
+                <p>搜索知识查看直接关联，或加载当前知识库的完整关系图。</p>
+                <div class="vis-empty-actions">
+                  <button id="cy_btnSearchGraph" data-gi="search" title="搜索知识" class="gw-primary"><span>搜索知识</span></button>
+                  <button id="cy_btnLoadSnippet" data-gi="graph" title="加载全图"><span>加载全图</span></button>
+                </div>
+              </div>
+              <div id="cyLoadingOverlay" class="vis-loading-overlay" style="display:none" role="status">
+                <div class="vis-loading-spinner"></div><div class="vis-loading-text">加载图谱数据…</div>
+              </div>
+            </div>
+            <aside id="gwInspector" hidden aria-label="图谱详情">
+              <div class="gw-panel-title">
+                <button id="gwBack" data-gi="left" title="返回上一个节点" hidden></button>
+                <strong id="gwTitle">节点详情</strong>
+                <button id="gwFocus" data-gi="focus" title="聚焦直接关系" aria-pressed="false" hidden></button>
+                <button id="gwClose" data-gi="close" title="收起详情"></button>
+              </div>
+              <div id="gwSummary"></div>
+              <button id="cy_btnDeleteEdge" data-gi="trash" title="删除选中关系" disabled><span>删除选中关系</span></button>
+              <div id="gwListHead"></div>
+              <label id="gwListSearch" hidden>
+                <i data-gi="search"></i>
+                <input id="gwListQuery" type="search" placeholder="查找节点或关系" aria-label="查找当前列表中的节点或关系" autocomplete="off">
+              </label>
+              <div id="gwList"></div>
+            </aside>
+            <!-- 知识推荐：点击左侧本体树分类后列出该类型的知识，可拖到画布加入关系图 -->
+            <aside id="visRecommendPanel" class="vis-recommend-panel" aria-label="知识推荐">
+              <div class="vis-recommend-panel__head">
+                <span class="vis-recommend-panel__title">
+                  <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+                  <span>知识推荐</span>
+                </span>
+                <button id="cy_btnRecommendPanel" class="vis-recommend-panel__toggle" type="button" title="收起知识推荐" aria-expanded="true" aria-controls="visRecommendList">
+                  <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 </button>
+              </div>
+              <div class="vis-sidebar-tabs" role="tablist" aria-label="画布知识">
+                <button id="visRecommendTab" type="button" role="tab" aria-selected="true" aria-controls="visRecommendContent">知识推荐</button>
+                <button id="visDetailTab" type="button" role="tab" aria-selected="false" aria-controls="visDetailContent">知识详情</button>
+              </div>
+              <div id="visRecommendContent" class="vis-sidebar-content" role="tabpanel" aria-labelledby="visRecommendTab">
+              <!-- 搜索节点：结果直接列在推荐列表里，不再弹出下拉浮层 -->
+              <div class="vis-search-wrap">
+                <i class="fa-solid fa-magnifying-glass vis-search-icon"></i>
+                <input id="visSearch" type="text" class="app-search-input vis-search-input" placeholder="搜索节点…" autocomplete="off" />
+              </div>
+              <p class="vis-recommend-panel__hint" id="visRecommendHint">点击左侧本体树上的分类，这里会列出该类型的知识；点击选中知识，拖到画布。</p>
+              <div id="visRecommendList" class="vis-recommend-list" aria-live="polite"></div>
+              <div id="visRecommendStatus" class="vis-recommend-panel__status" role="status"></div>
+              </div>
+              <div id="visDetailContent" class="vis-sidebar-content" role="tabpanel" aria-labelledby="visDetailTab" hidden>
+                <p id="visDetailEmpty" class="vis-recommend-panel__hint">点击画布上的节点查看知识详情。</p>
+                <div id="visDetailHost"></div>
+              </div>
+            </aside>
+            <section class="gw-pop gw-float" id="gwPopover" hidden>
+              <div class="gw-panel-title"><strong></strong><button data-gi="close" title="关闭"></button></div>
+              <div id="gwContent"></div>
+            </section>
                 <div id="cyStyleConfigPanel" class="vis-style-panel" style="display:none;">
                   <div class="vis-style-panel__head">
                     <strong>样式配置</strong>
                     <button id="cy_btnCloseStyleConfig" type="button" class="vis-style-panel__close" aria-label="关闭样式配置">
-                      <i class="fa-solid fa-xmark"></i>
+                      <i data-gi="close"></i>
                     </button>
                   </div>
                   <div class="vis-style-panel__section">
@@ -3677,7 +3726,7 @@
                     <span class="vis-style-panel__label">边样式</span>
                     <label class="vis-style-field">
                       <span>粗细</span>
-                      <input id="cyStyleEdgeWidth" class="vis-style-input" type="range" min="1" max="5" step="1" />
+                      <input id="cyStyleEdgeWidth" class="vis-style-input" type="range" min="1" max="5" step="0.5" />
                     </label>
                     <label class="vis-style-field">
                       <span>字号</span>
@@ -3728,64 +3777,7 @@
                     <button id="cy_btnResetStyleConfig" type="button" class="btn sm">恢复默认</button>
                   </div>
                 </div>
-              </div>
-              <div id="cy"></div>
-              <div id="graphCanvasEmpty" class="graph-canvas-empty" hidden><strong>从一条知识开始</strong><span>选中右侧推荐卡片，拖入画布；也可从左侧本体新建节点。</span></div>
-            </div>
-            <!-- 知识推荐：点击左侧本体树分类后列出该类型的知识，可拖到画布加入关系图 -->
-            <aside id="visRecommendPanel" class="vis-recommend-panel" aria-label="知识推荐">
-              <div class="vis-recommend-panel__head">
-                <span class="vis-recommend-panel__title">
-                  <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
-                  <span>知识推荐</span>
-                </span>
-                <button id="cy_btnRecommendPanel" class="vis-recommend-panel__toggle" type="button" title="收起知识推荐" aria-expanded="true" aria-controls="visRecommendList">
-                  <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                </button>
-              </div>
-              <div class="vis-sidebar-tabs" role="tablist" aria-label="画布知识">
-                <button id="visRecommendTab" type="button" role="tab" aria-selected="true" aria-controls="visRecommendContent">知识推荐</button>
-                <button id="visDetailTab" type="button" role="tab" aria-selected="false" aria-controls="visDetailContent">知识详情</button>
-              </div>
-              <div id="visRecommendContent" class="vis-sidebar-content" role="tabpanel" aria-labelledby="visRecommendTab">
-              <!-- 搜索节点：结果直接列在推荐列表里，不再弹出下拉浮层 -->
-              <div class="vis-search-wrap">
-                <i class="fa-solid fa-magnifying-glass vis-search-icon"></i>
-                <input id="visSearch" type="text" class="app-search-input vis-search-input" placeholder="搜索节点…" autocomplete="off" />
-              </div>
-              <p class="vis-recommend-panel__hint" id="visRecommendHint">点击左侧本体树上的分类，这里会列出该类型的知识；点击选中知识，拖到画布。</p>
-              <div id="visRecommendList" class="vis-recommend-list" aria-live="polite"></div>
-              <div id="visRecommendStatus" class="vis-recommend-panel__status" role="status"></div>
-              </div>
-              <div id="visDetailContent" class="vis-sidebar-content" role="tabpanel" aria-labelledby="visDetailTab" hidden>
-                <p id="visDetailEmpty" class="vis-recommend-panel__hint">点击画布上的节点查看知识详情。</p>
-                <div id="visDetailHost"></div>
-              </div>
-            </aside>
-          </div>
-          <!-- Bottom status bar：计数、状态与视图控制 -->
-          <div class="vis-bottombar">
-            <div class="vis-bottom-tabs">
-              <span id="cyCountAll" class="vis-bottom-tab active">全部 (0)</span>
-              <span id="cyCountSelected" class="vis-bottom-tab">选中 (0)</span>
-            </div>
-            <div class="vis-bottom-status">
-              <div id="visStatusText" class="vis-status-msg"></div>
-            </div>
-            <div class="vis-bottom-tools" role="group" aria-label="视图控制">
-              <button id="cy_btnFit" class="vis-tool-btn" title="适应全图">
-                <i class="fa-solid fa-expand"></i>
-              </button>
-              <button id="cy_btnZoomOut" class="vis-tool-btn" title="缩小">
-                <i class="fa-solid fa-magnifying-glass-minus"></i>
-              </button>
-              <button id="cy_btnZoomIn" class="vis-tool-btn" title="放大">
-                <i class="fa-solid fa-magnifying-glass-plus"></i>
-              </button>
-              <button id="cy_btnFullscreen" class="vis-tool-btn" title="全屏">
-                <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
-              </button>
-            </div>
+            <div id="gwNotice" role="status" hidden></div>
           </div>
         </div>
         <!-- Inline detail panel: will render node detail HTML here when requested -->
@@ -5262,6 +5254,8 @@
       </span>
     </div>
   </div>
+  <script src="/assets/scripts/graph-layout.js?v=20261217-1"></script>
+  <script src="/assets/scripts/graph-workspace.js?v=20261217-1"></script>
   <script>
     const btnSubmitCreateProject = document.getElementById('btnSubmitCreateProject');
     const createProjectModal = document.getElementById('createProjectModal');
@@ -5314,27 +5308,6 @@
       };
     }
     const elBtnTheme = document.getElementById("btnTheme");
-    window.kbLegendVisible = false;
-
-    function setLegendVisible(show) {
-      window.kbLegendVisible = Boolean(show);
-      const legendWrapper = document.getElementById('cyLegend');
-      const legendToggle = document.getElementById('cy_btnLegendToggle');
-      if (legendWrapper) {
-        legendWrapper.style.display = window.kbLegendVisible ? 'block' : 'none';
-      }
-      if (legendToggle) {
-        legendToggle.classList.toggle('active', window.kbLegendVisible);
-      }
-      if (!window.kbLegendVisible) {
-        clearGraphHighlights();
-      }
-    }
-
-    function toggleLegendVisible() {
-      setLegendVisible(!window.kbLegendVisible);
-    }
-
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -5344,390 +5317,6 @@
         .replace(/'/g, "&#39;");
     }
 
-    function clearGraphHighlights() {
-      if (!window.kbCy) return;
-      try {
-        window.kbCy.elements('.highlight').removeClass('highlight');
-        window.kbCy.elements('.highlight-edge').removeClass('highlight-edge');
-      } catch (e) { }
-    }
-
-    function highlightNodesByType(type) {
-      if (!window.kbCy) return;
-      clearGraphHighlights();
-      const nodes = window.kbCy.nodes().filter((n) => {
-        const nodeType = n.data('type') || n.data('classLabel');
-        if (type === 'default') return !nodeType;
-        return nodeType === type;
-      });
-      if (nodes.length === 0) return;
-      nodes.addClass('highlight');
-      nodes.connectedEdges().addClass('highlight-edge');
-    }
-
-    function highlightEdgesByRelation(label) {
-      if (!window.kbCy) return;
-      clearGraphHighlights();
-      const edges = window.kbCy.edges().filter((e) => {
-        const edgeLabel = e.data('label') || e.data('relation') || e.data('type') || '关系';
-        return edgeLabel === label;
-      });
-      if (edges.length === 0) return;
-      edges.addClass('highlight-edge');
-      edges.connectedNodes().addClass('highlight');
-    }
-
-    function renderLegend(nodes, edges) {
-      const legendEl = document.getElementById("cyLegendContent");
-      if (!legendEl) return;
-
-      const map = new Map();
-
-      if (Array.isArray(nodes)) {
-        nodes.forEach(n => {
-          const d = n.data || n;
-          const nodeType = d.type || d.classLabel;
-          if (!nodeType) return;
-          const key = nodeType;
-          const color = d.color || '#94a3b8';
-          if (!map.has(key)) {
-            map.set(key, { color, label: nodeType, count: 0 });
-          }
-          const entry = map.get(key);
-          if (entry) {
-            entry.count = (entry.count || 0) + 1;
-          }
-        });
-      }
-
-      const relationCounts = new Map();
-      if (Array.isArray(edges)) {
-        edges.forEach(e => {
-          const d = e.data || e;
-          const label = d.label || d.relation || d.type || "关系";
-          if (label) {
-            relationCounts.set(label, (relationCounts.get(label) || 0) + 1);
-          }
-        });
-      }
-
-      let html = "";
-      html += `
-          <div style="margin-bottom: 10px; font-size: 12px; font-weight: 600; color: var(--fg);">节点类型</div>
-        `;
-      map.forEach((val, key) => {
-        let icon = "";
-        if (key === "default") {
-          icon = `<span style="width: 16px; height: 16px; border-radius: 4px; background: #94a3b8; display: inline-block;"></span>`;
-        } else {
-          icon = `<span style="width: 16px; height: 16px; border-radius: 4px; background: ${val.color}; display: inline-block;"></span>`;
-        }
-        const countLabel = val.count ? ` <span class="vis-legend-item-count">(${val.count})</span>` : '';
-        html += `
-              <div class="vis-legend-item" data-legend-type="${escapeHtml(key)}">
-                ${icon}
-                <span class="vis-legend-item-label">${escapeHtml(val.label)}${countLabel}</span>
-              </div>
-           `;
-      });
-
-      if (relationCounts.size > 0) {
-        html += `
-            <div style="margin: 14px 0 10px; font-size: 12px; font-weight: 600; color: var(--fg);">关系类型</div>
-          `;
-        relationCounts.forEach((count, label) => {
-          html += `
-              <div class="vis-legend-item" data-legend-relation="${escapeHtml(label)}">
-                <span class="vis-legend-item-icon" style="width: 16px; height: 2px; background: #cbd5e1; display: inline-block;"></span>
-                <span class="vis-legend-item-label">${escapeHtml(label)} <span class="vis-legend-item-count">(${count})</span></span>
-              </div>
-            `;
-        });
-      } else {
-        html += `
-            <div style="margin: 14px 0 10px; font-size: 12px; font-weight: 600; color: var(--fg);">关系类型</div>
-            <div class="vis-legend-item">
-              <span class="vis-legend-item-icon" style="width: 16px; height: 2px; background: #cbd5e1; display: inline-block;"></span>
-              <span class="vis-legend-item-label">关系</span>
-            </div>
-          `;
-      }
-
-      html += `
-          <div style="margin-top: 14px; display: flex; gap: 8px; align-items: center;">
-            <span style="width: 16px; height: 16px; border-radius: 4px; background: #fffbeb; border: 1px solid #f59e0b; display: inline-block;"></span>
-            <span>高亮</span>
-          </div>
-        `;
-
-      legendEl.innerHTML = html;
-      const legendWrapper = document.getElementById('cyLegend');
-      if (legendWrapper) {
-        legendWrapper.style.display = window.kbLegendVisible ? 'block' : 'none';
-      }
-      const legendToggle = document.getElementById('cy_btnLegendToggle');
-      if (legendToggle) {
-        legendToggle.classList.toggle('active', window.kbLegendVisible);
-      }
-
-      if (!legendEl.dataset.legendListenersAttached) {
-        legendEl.addEventListener('click', (event) => {
-          const item = event.target.closest('.vis-legend-item');
-          if (!item) return;
-          const legendType = item.dataset.legendType;
-          const legendRelation = item.dataset.legendRelation;
-          const allItems = legendEl.querySelectorAll('.vis-legend-item');
-          const isActive = item.classList.contains('active');
-          allItems.forEach(i => i.classList.remove('active'));
-          if (isActive) {
-            clearGraphHighlights();
-            return;
-          }
-          if (legendType) {
-            highlightNodesByType(legendType);
-            item.classList.add('active');
-          } else if (legendRelation) {
-            highlightEdgesByRelation(legendRelation);
-            item.classList.add('active');
-          }
-        });
-        legendEl.dataset.legendListenersAttached = '1';
-      }
-    }
-
-    function buildCyStyle() {
-      const cs = getComputedStyle(document.documentElement);
-      const label = cs.getPropertyValue("--fg").trim() || "#0f172a";
-      const nodeColor = cs.getPropertyValue("--accent").trim() || "#4f46e5";
-      const edge = cs.getPropertyValue("--muted-2").trim() || "#64748b";
-      // Node size scale: change this value to tune node sizes across the graph
-      // 1.0 = baseline; values <1 shrink nodes, >1 enlarge
-      const NODE_SCALE = 0.6;
-      // Better default style: readable labels, optional avatar, outlines for contrast
-      return [
-        // 优化图片节点样式，防止图片和标签重叠
-        {
-          selector: 'node[image][image!=""]',
-          style: {
-            'background-image': 'data(image)',
-            'background-fit': 'cover',
-            'background-position-x': '50%',
-            'background-position-y': '50%',
-            'background-opacity': 1,
-            'border-width': 3,
-            'border-color': (ele) => ele.data("color") || nodeColor,
-            'shape': 'ellipse',
-            'width': 88,
-            'height': 88,
-            'label': 'data(label)',
-            'text-valign': 'bottom',
-            'text-halign': 'center',
-            'font-size': '13px',
-            'font-weight': '600',
-            'color': '#0f172a',
-            'text-wrap': 'wrap',
-            'text-max-width': '90px',
-            'text-background-opacity': 0,
-            'text-margin-y': 25,
-            'padding': '0px',
-            'shadow-blur': 12,
-            'shadow-color': '#8884',
-            'shadow-offset-x': 0,
-            'shadow-offset-y': 2,
-            'transition-property': 'border-color, shadow-blur, width, height',
-            'transition-duration': '200ms',
-            'border-style': 'double',
-          },
-        },
-        // 图片节点 hover 效果
-        {
-          selector: 'node[image][image!=""]:selected',
-          style: {
-            'border-color': '#f59e0b',
-            'border-width': 4,
-            'shadow-blur': 18,
-            'shadow-color': '#f59e0b88',
-            'width': 62,
-            'height': 62,
-          },
-        },
-        // 图片加载失败时显示默认图标（SVG base64）
-        {
-          selector: 'node[image=""]',
-          style: {
-            'background-image': 'url("data:image/svg+xml;utf8,<svg width=\'48\' height=\'48\' xmlns=\'http://www.w3.org/2000/svg\'><rect width=\'48\' height=\'48\' rx=\'24\' fill=\'%23e2e8f0\'/><text x=\'24\' y=\'28\' font-size=\'20\' text-anchor=\'middle\' fill=\'%2394a3b8\'>?</text></svg>")',
-            'background-fit': 'cover',
-            'background-opacity': 0.7,
-            'border-width': 2,
-            'border-color': '#e2e8f0',
-            'shape': 'ellipse',
-            'width': 48,
-            'height': 48,
-          },
-        },
-        {
-          selector: "node[label]",
-          style: {
-            "background-color": nodeColor,
-            label: (ele) => {
-              const text = ele.data("label") || "";
-              if (ele.selected()) return text;
-              return text.length > 8 ? `${text.slice(0, 8)}…` : text;
-            },
-            color: label,
-            "font-size": 10,
-            "text-wrap": "ellipsis",
-            "text-overflow": "ellipsis",
-            "text-max-width": 90,
-            "text-valign": "center",
-            "text-halign": "center",
-            "font-weight": "normal",
-            "overlay-padding": 6,
-            "overlay-opacity": 0.06,
-            // reduced default size (was 2) — kept small but visible
-            width: 18 * NODE_SCALE,
-            height: 18 * NODE_SCALE,
-            "border-width": 1,
-            "border-color": "rgba(0,0,0,0.08)",
-            "background-fit": "cover",
-            "background-clip": "none",
-          },
-        },
-        {
-          selector: "node",
-          style: {
-            "background-color": nodeColor,
-            label: (ele) => {
-              const text = ele.data("label") || "";
-              if (ele.selected()) return text;
-              return text.length > 8 ? `${text.slice(0, 8)}…` : text;
-            },
-            "font-size": 10,
-            "text-wrap": "ellipsis",
-            "text-overflow": "ellipsis",
-            "text-max-width": 90,
-            "text-valign": "center",
-            "text-halign": "center",
-            "font-weight": "normal",
-            "overlay-padding": 6,
-            "overlay-opacity": 0.06,
-            // reduced default size (was 2) — kept small but visible
-            width: 18 * NODE_SCALE,
-            height: 18 * NODE_SCALE,
-            "border-width": 1,
-            "border-color": "rgba(0,0,0,0.08)",
-            "background-fit": "cover",
-            "background-clip": "none",
-          },
-        },
-        // if node provides avatar URL, use it
-        {
-          selector: "node[avatar]",
-          style: {
-            "background-image": "data(avatar)",
-            "background-fit": "cover",
-            "background-opacity": 0.95,
-            "text-valign": "bottom",
-            "text-margin-y": 4,
-          },
-        },
-        {
-          selector: "node.new-node",
-          style: {
-            // avoid making border thicker for new nodes; keep subtle
-            "border-width": 1,
-            "border-color": "#22d3ee",
-            "background-color": nodeColor,
-            "font-weight": "normal",
-          },
-        },
-        {
-          selector: "node.highlight",
-          style: {
-            // keep highlight visible by color but do not thicken border
-            "border-width": 1,
-            "border-color": "#f59e0b",
-            "background-color": nodeColor,
-            "transition-property": "border-color, background-color",
-            "transition-duration": "120ms",
-            "font-weight": "normal",
-          },
-        },
-        // degree-based size hint: if data.degree exists map it (fallback to default)
-        {
-          selector: "node[degree]",
-          style: {
-            // degree-based sizing (reduced ranges). clamp degrees to [0,50]
-            // multiply by NODE_SCALE so global tuning affects mapped sizes as well
-            width: `mapData(degree, 0, 50, ${16 * 0.6}, ${36 * 0.6})`,
-            height: `mapData(degree, 0, 50, ${16 * 0.6}, ${36 * 0.6})`,
-          },
-        },
-        // Make entity nodes smaller (IDs prefixed with 'entity/'). This overrides
-        // degree-based mapping so entities appear compact; adjust NODE_SCALE above
-        // to tune globally.
-        {
-          selector: 'node[id^="entity/"]',
-          style: {
-            width: 12 * NODE_SCALE,
-            height: 12 * NODE_SCALE,
-            "font-size": 9,
-          },
-        },
-        {
-          selector: "edge[label]",
-          style: {
-            // edge styles here
-          },
-        },
-        {
-          selector: "edge.new-edge",
-          style: {
-            width: 1.5,
-            "line-color": "#22d3ee",
-            "target-arrow-color": "#22d3ee",
-            opacity: 1,
-          },
-        },
-        {
-          selector: "edge.highlight-edge",
-          style: {
-            width: 2.5,
-            "line-color": "#f59e0b",
-            "target-arrow-color": "#f59e0b",
-            opacity: 1,
-            "z-index": 9998,
-          },
-        },
-        // Visual style for edges when they are selected
-        {
-          selector: "edge:selected",
-          style: {
-            width: 2,
-            "line-color": "#f59e0b",
-            "target-arrow-color": "#f59e0b",
-            opacity: 1,
-            "z-index": 9999,
-            // subtle overlay to make selection clearer on top of other styles
-            "overlay-color": "#f59e0b",
-            "overlay-opacity": 0.18,
-          },
-        },
-        // faded style for dimming non-selected elements
-        {
-          selector: "node:selected",
-          style: {
-            "overlay-opacity": 0.18,
-            // do not increase border width when selected
-            "border-width": 1,
-            "font-weight": "normal",
-            "text-wrap": "wrap",
-            "text-overflow": "clip",
-            "text-max-width": 999,
-          },
-        },
-      ];
-    }
     function refreshThemeDependentViews() {
       try {
         if (window.kbCy) {
@@ -7630,6 +7219,8 @@
       const isEntry = normalized === "entry";
       const isTable = normalized === "table";
       const isVis = normalized === "vis";
+      if (!isVis && document.body.classList.contains("gw-editing")) window.kbGraphUI.edit(false);
+      document.body.classList.toggle("graph-view", isVis);
       const isAttr = normalized === "attr";
       const isDetail = normalized === "detail";
       const isStandaloneDetail = normalized === "knowledge_detail";
@@ -10049,7 +9640,7 @@
     });
 
     // Fetch the full graph for views that need it; relationship view loads a selected node neighborhood.
-    async function fetchGraph() {
+    async function fetchGraph(signal) {
       const url = new URL("/api/kb/graph", window.location.origin);
       // 传递当前页面的 db 参数以确定项目范围
       const pageParams = new URLSearchParams(window.location.search || "");
@@ -10057,7 +9648,7 @@
       if (dbParam) {
         url.searchParams.set("db", dbParam);
       }
-      const resp = await fetch(url);
+      const resp = await fetch(url, {signal});
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       return await resp.json();
     }
@@ -10128,281 +9719,190 @@
       return nodeData;
     }
 
-    // Load one-hop neighborhood for a specific node from backend and update cytoscape
-    async function loadNodeNeighborhood(nodeId, options = {}) {
+    // A replacement owns its requests, deferred layouts and snapshot writes.
+    // Expansions may run concurrently, but cannot mutate a later graph.
+    let graphSession;
+    function beginGraphReplacement() {
+      graphSession?.controller.abort();
+      window.clearTimeout(graphSnapshotPersistTimer);
+      const db = getCurrentGraphDbScope();
       const canvasId = window.kbGraphCanvases?.activeId || null;
-      const canvasContext = window.kbGraphCanvases?.contextKey || null;
-      if (canvasId) options = { ...options, replace: false, preserveSnapshotOwner: true };
+      // The canvas module may bind after the initial request. Adopt its first
+      // context only if we are still on the same graph and application.
+      let context = window.kbGraphCanvases?.contextKey;
+      const session = {
+        controller: new AbortController(),
+        pending: 0,
+        current() {
+          const canvases = window.kbGraphCanvases;
+          if (graphSession !== session || db !== getCurrentGraphDbScope() ||
+              canvasId !== (canvases?.activeId || null)) return false;
+          context ??= canvases?.contextKey;
+          return context === canvases?.contextKey;
+        },
+      };
+      graphSession = session;
+      return session;
+    }
+
+    function findNeighborhoodNode(id) {
+      const cy = window.kbCy;
+      if (!id || !cy) return null;
+      const raw = cy.getElementById(stripEntityIdPrefix(id));
+      return raw.length ? raw : cy.getElementById(ensureEntityIdPrefix(id));
+    }
+
+    function syncNeighborhoodData() {
+      const nodes = window.kbCy.nodes().map(node => node.data());
+      const edges = window.kbCy.edges().map(edge => edge.data());
+      window.kbData = { nodes, edges, counts: { nodes: nodes.length, edges: edges.length } };
+    }
+
+    function layoutNeighborhoodChange(added, anchorId) {
+      const cy = window.kbCy;
+      const name = getCurrentGraphLayoutName();
+      syncGraphLayoutAppearance();
+      if (name === "smart" && !window.kbGraphCanvases?.activeId && !cy.scratch("_gwManual")) {
+        cy.layout(getSelectedGraphLayoutOpts({ animate: false, fit: false })).run();
+        window.kbGraphUI?.fit();
+      } else if (added?.length) {
+        // User canvases and manual layouts keep every existing position.
+        placeMergedNodesPreservingLayout(added.nodes().map(n => n.id()), anchorId);
+      }
+      scheduleDagreEdgeLabelVisibilityRefresh();
+    }
+
+    async function loadNodeNeighborhood(nodeId, options = {}) {
       if (!nodeId) return;
       const opts = options || {};
       const direction = String(opts.direction || "both").trim().toLowerCase();
-      const preserveSnapshotOwner = opts.preserveSnapshotOwner === true;
-      const skipExpandedStateMark = opts.skipExpandedStateMark === true;
-      const loadingText =
-        direction === "outgoing"
-          ? "加载下级关系…"
-          : direction === "incoming"
-            ? "加载上级关系…"
-            : "加载邻居节点…";
-      showGraphLoading(true, loadingText);
+      const canvasId = window.kbGraphCanvases?.activeId;
+      if (canvasId && !window.kbCy) return;
+      const replace = !canvasId && (!window.kbCy || opts.replace === true ||
+        (window.kbViewMode === "vis" && window.kbVisRestrictToOneHop === true && opts.replace !== false));
+      const session = replace || !graphSession?.current() ? beginGraphReplacement() : graphSession;
+      const anchor = !replace && opts.preserveSnapshotOwner ? findNeighborhoodNode(nodeId) : null;
+      if (anchor && !anchor.length) return;
+      const fullId = ensureEntityIdPrefix(nodeId);
+      const canonicalId = stripEntityIdPrefix(fullId);
+      session.pending++;
+      showGraphLoading(true, direction === "outgoing" ? "加载下级关系…" :
+        direction === "incoming" ? "加载上级关系…" : "加载邻居节点…");
       try {
-        const shouldReplaceAll =
-          !canvasId && (opts.replace === true ||
-          (window.kbViewMode === "vis" &&
-            window.kbVisRestrictToOneHop === true &&
-            opts.replace !== false));
-        // normalize id to include entity/ prefix
-        const fullId = ensureEntityIdPrefix(nodeId);
         const url = new URL("/api/kb/node/graph", window.location.origin);
-        const graphDb = window.getCurrentDbParam();
-        if (graphDb) url.searchParams.set('db', graphDb);
         url.searchParams.set("id", fullId);
-        if (direction && direction !== "both") {
-          url.searchParams.set("direction", direction);
-        }
-        const resp = await fetch(url);
+        if (direction !== "both") url.searchParams.set("direction", direction);
+        url.searchParams.set("db", getCurrentGraphDbScope());
+        const resp = await fetch(url, { signal: session.controller.signal });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const data = await resp.json();
-        // kbGraphCanvases 可能晚于本次请求加载（页面刷新时）；只有确实存在上下文时
-        // 才比较，避免 undefined !== contextKey 误判而丢弃数据（刷新后关系图空白）
-        if (canvasContext) {
-          if (canvasContext !== (window.kbGraphCanvases?.contextKey || null)) return;
-        } else if (window.kbGraphCanvases?.activeId) {
+        if (!session.current() || anchor?.removed()) return;
+
+        const nodes = (data.nodes || data.elements?.nodes || []).map(n => normalizeGraphNodeData(n.data || n));
+        const edges = (data.edges || data.elements?.edges || []).map(e => e.data || e);
+        const owner = nodes.find(n => stripEntityIdPrefix(n.id || n._id) === canonicalId);
+        if (!owner) {
+          window.kbGraphUI?.error("该知识不存在或无权访问");
           return;
         }
-        const elements = [];
-
-        const nodesRaw = data.nodes || (data.elements && data.elements.nodes) || [];
-        const edgesRaw = data.edges || (data.elements && data.elements.edges) || [];
-        nodesRaw.forEach((n) => normalizeGraphNodeData(n.data || n));
-
-        nodesRaw.forEach(n => {
-          if (n.group || n.data) elements.push(n);
-          else elements.push({ group: 'nodes', data: n });
-        });
-        edgesRaw.forEach(e => {
-          if (e.group || e.data) elements.push(e);
-          else elements.push({ group: 'edges', data: e });
-        });
-        try {
-          window.kbData = {
-            nodes: nodesRaw.map((n) => n.data || n),
-            edges: edgesRaw.map((e) => e.data || e),
-            counts: data.counts || {},
-          };
-        } catch { }
-        const canonicalRouteId = stripEntityIdPrefix(fullId) || fullId;
-        if (canonicalRouteId && !preserveSnapshotOwner) {
-          window.kbActiveVisNodeId = canonicalRouteId;
-          window.kbVisSnapshotOwnerId = canonicalRouteId;
-        }
-        if (!preserveSnapshotOwner) {
+        const elements = [
+          ...nodes.map(data => ({ group: "nodes", data })),
+          ...edges.map(data => ({ group: "edges", data })),
+        ];
+        if (replace) {
+          window.kbGraphUI?.reset();
+          window.kbActiveVisNodeId = canonicalId;
+          window.kbVisSnapshotOwnerId = canonicalId;
+          window.kbVisSnapshotOwnerPayload = { ...owner };
           resetExpandedOutgoingNodeIds([]);
-          try {
-            const ownerNode =
-              nodesRaw.find((node) => {
-                const rawNode = node?.data || node || {};
-                const nodeId = getCurrentGraphSnapshotScopeId(rawNode.id || rawNode._id || "");
-                return nodeId === canonicalRouteId;
-              }) || null;
-            if (ownerNode) {
-              const rawOwnerNode = ownerNode.data || ownerNode || {};
-              window.kbVisSnapshotOwnerPayload = JSON.parse(JSON.stringify(rawOwnerNode));
-            }
-          } catch {
-            window.kbVisSnapshotOwnerPayload = null;
-          }
-        }
-        if (direction === "outgoing" && !skipExpandedStateMark) {
-          markNodeOutgoingExpanded(canonicalRouteId || fullId);
-          scheduleGraphSnapshotPersist(
-            preserveSnapshotOwner
-              ? getCurrentGraphSnapshotScopeId()
-              : (canonicalRouteId || fullId),
-          );
-        }
-        const snapshotScopeId = preserveSnapshotOwner
-          ? getCurrentGraphSnapshotScopeId()
-          : getCurrentGraphSnapshotScopeId(canonicalRouteId || fullId);
-        const hasSavedSnapshot = Boolean(readGraphSnapshot(snapshotScopeId));
-        const restoreSnapshotViewport = !shouldPreferRouteNodeViewport();
-
-        // If cytoscape instance doesn't exist yet, initialize it with neighborhood data
-        if (!window.kbCy) {
-          window.kbDeferGraphLoadingOverlay = true;
-          try {
-            await loadGraph({ nodes: nodesRaw, edges: edgesRaw, counts: data.counts || {} });
-          } finally {
-            window.kbDeferGraphLoadingOverlay = false;
-          }
-          if (!preserveSnapshotOwner) {
-            await restoreExpandedOutgoingState(snapshotScopeId);
-          }
-          if ((!hasSavedSnapshot || !restoreSnapshotViewport) && !consumeGraphSnapshotAutoFocusSkip(snapshotScopeId)) {
+          const restoreViewport = !shouldPreferRouteNodeViewport();
+          const snapshot = readGraphLayoutSnapshot(canonicalId);
+          if (!window.kbCy) {
+            window.kbDeferGraphLoadingOverlay = true;
             try {
-              if (!forceCenterGraphNode(fullId)) {
-                focusNode(fullId, { fit: restoreSnapshotViewport, duration: 0 });
-              }
-            } catch { }
-          }
-          return;
-        }
-
-        if (shouldReplaceAll) {
-          try {
-            window.kbCy.batch(() => {
-              window.kbCy.elements().remove();
-              window.kbCy.add(elements);
+              await loadGraph({ nodes, edges, counts: data.counts });
+            } finally {
+              window.kbDeferGraphLoadingOverlay = false;
+            }
+          } else {
+            const cy = window.kbCy;
+            window.kbData = { nodes, edges, counts: data.counts || {} };
+            cy.batch(() => {
+              cy.elements().remove();
+              cy.add(elements);
             });
             syncGraphLayoutAppearance();
-            const willRestoreSnapshot = restoreGraphSnapshotAfterNextLayout(snapshotScopeId, {
-              restoreViewport: restoreSnapshotViewport,
-            });
-            const layout = window.kbCy.layout(
-              getSelectedGraphLayoutOpts({
-                animate: false,
-                randomize: false,
-              }),
-            );
-            await new Promise((resolve) => {
-              let settled = false;
-              const done = () => {
-                if (settled) return;
-                settled = true;
-                window.clearTimeout(timeoutId);
-                resolve();
-              };
-              const timeoutId = window.setTimeout(done, 1600);
-              try {
-                layout.one("layoutstop", done);
-              } catch {}
-              layout.run();
-            });
-            if (!preserveSnapshotOwner) {
-              void restoreExpandedOutgoingState(snapshotScopeId);
-            }
-            if (!willRestoreSnapshot || !restoreSnapshotViewport) {
-              if (!forceCenterGraphNode(fullId)) {
-                focusNode(fullId, { fit: restoreSnapshotViewport, duration: 0 });
-              }
-            }
-            try {
-              window.kbCy.resize();
-            } catch { }
-            await new Promise((resolve) => {
-              requestAnimationFrame(() => requestAnimationFrame(resolve));
-            });
-          } catch (e) {
-            console.error("replace neighborhood failed", e);
+            restoreGraphSnapshotAfterNextLayout(canonicalId, { restoreViewport });
+            const layout = cy.layout(getSelectedGraphLayoutOpts({ animate: false, randomize: false }));
+            const done = layout.promiseOn("layoutstop");
+            layout.run();
+            await done;
           }
-          return;
+          if (!session.current() || !window.kbCy) return;
+          await restoreExpandedOutgoingState(canonicalId);
+          if (!session.current()) return;
+          window.kbCy.resize();
+          if ((!snapshot || !restoreViewport) && !consumeGraphSnapshotAutoFocusSkip(canonicalId)) {
+            forceCenterGraphNode(fullId);
+          }
+          return true;
         }
 
-        try {
-          // Merge incoming elements into existing graph instead of full replace.
-          const incoming = elements || [];
-          const toAdd = [];
-          const newNodeIds = new Set();
-          const newEdgeIds = new Set();
-          for (const el of incoming) {
-            try {
-              const id = (el && el.data && el.data.id) || el.id;
-              if (!id) continue;
-              const exists = window.kbCy.getElementById(id);
-              if (!exists || exists.empty()) {
-                toAdd.push(el);
-                if (el.group === "nodes" || (el.data && !el.group)) {
-                  newNodeIds.add(id);
-                } else {
-                  newEdgeIds.add(id);
-                }
-              } else {
-                // If element exists, consider updating data (merge shallow)
-                try {
-                  const d = el.data || {};
-                  exists.data(Object.assign({}, exists.data(), d));
-                } catch { }
-              }
-            } catch (e) {
-              console.error("merge element error", e);
-            }
+        const cy = window.kbCy;
+        // The whole graph and older snapshots may use the alternate ID form.
+        // Keep the IDs of nodes already on screen, including their edge endpoints.
+        const aliases = new Map();
+        for (const node of nodes) {
+          const existing = findNeighborhoodNode(node.id);
+          if (existing?.length && existing.id() !== node.id) {
+            aliases.set(node.id, existing.id());
+            node.id = existing.id();
           }
-          if (toAdd.length) {
-            try {
-              window.kbCy.add(toAdd);
-              // mark newly added elements for a short highlight
-              for (const nid of Array.from(newNodeIds)) {
-                try {
-                  const n = window.kbCy.getElementById(nid);
-                  if (n && !n.empty()) n.addClass("new-node");
-                } catch { }
-              }
-              for (const eid of Array.from(newEdgeIds)) {
-                try {
-                  const e = window.kbCy.getElementById(eid);
-                  if (e && !e.empty()) e.addClass("new-edge");
-                } catch { }
-              }
-              // 加载下级关系时保留现有节点位置，仅对新加入的节点做局部摆放
-              try {
-                syncGraphLayoutAppearance();
-                placeMergedNodesPreservingLayout(newNodeIds, fullId);
-              } catch (e) {
-                console.error("layout run failed", e);
-              }
-              // remove highlight classes after a brief delay
-              setTimeout(() => {
-                try {
-                  for (const nid of Array.from(newNodeIds)) {
-                    const n = window.kbCy.getElementById(nid);
-                    if (n && !n.empty()) n.removeClass("new-node");
-                  }
-                  for (const eid of Array.from(newEdgeIds)) {
-                    const e = window.kbCy.getElementById(eid);
-                    if (e && !e.empty()) e.removeClass("new-edge");
-                  }
-                } catch { }
-              }, 1600);
-            } catch (e) {
-              console.error("cy.add failed", e);
-            }
-          }
-          try {
-            if (!hasSavedSnapshot && !consumeGraphSnapshotAutoFocusSkip(snapshotScopeId)) {
-              window.kbCy.fit();
-              focusNode(fullId, { fit: false, duration: 180 });
-            }
-          } catch (e) {
-            console.error("focusNode after merge failed", e);
-          }
-        } catch (e) {
-          console.error("merge neighborhood error", e);
         }
-      } catch (e) {
-        console.error("loadNodeNeighborhood error", e);
-      } finally {
-        try {
-          if (typeof window.kbApplyTailTypeFilter === "function") {
-            window.kbApplyTailTypeFilter();
+        for (const edge of edges) {
+          edge.source = aliases.get(edge.source) || edge.source;
+          edge.target = aliases.get(edge.target) || edge.target;
+        }
+        const added = cy.collection();
+        cy.batch(() => {
+          const missing = elements.filter(({ data }) => {
+            const existing = cy.getElementById(data.id);
+            if (!existing.length) return true;
+            existing.data(data);
+            return false;
+          });
+          added.merge(cy.add(missing));
+          // Scratch is private to this Cytoscape instance, never persisted in entity data.
+          if (direction === "outgoing") added.scratch("_kbExpansion", true);
+        });
+        if (!added.length && direction === "outgoing") {
+          if (!opts.skipExpandedStateMark) {
+            window.kbGraphUI?.error(edges.length ? "下级关系已全部显示" : "该节点暂无下级关系");
           }
-        } catch { }
-        showGraphLoading(false);
+          return false;
+        }
+        if (!opts.skipExpandedStateMark) {
+          if (direction === "outgoing") markNodeOutgoingExpanded(canonicalId);
+          syncNeighborhoodData();
+          if (added.length) layoutNeighborhoodChange(added, fullId);
+          scheduleGraphSnapshotPersist();
+        }
+        return true;
+      } catch (err) {
+        if (!session.current()) return;
+        console.error("loadNodeNeighborhood failed", err);
+        window.kbGraphUI?.error("加载关联数据失败，请重试");
+      } finally {
+        session.pending--;
+        if (session.current()) window.kbApplyTailTypeFilter?.();
+        if (session === graphSession && session.pending === 0) showGraphLoading(false);
       }
     }
 
     function fitOnDblClick(instance) {
-      instance.on("dbltap", (e) => {
-        if (e.target === instance) {
-          instance.center();
-          instance.fit();
-        }
-      }); // mobile
-      instance.on("dblclick", (e) => {
-        if (e.target === instance) {
-          instance.center();
-          instance.fit();
-        }
-      }); // desktop
+      instance.on("dbltap", event => {
+        if (event.target === instance) window.kbGraphUI.fit();
+      });
     }
 
     // Return COSE layout options tuned to reduce node/label overlap.
@@ -10584,6 +10084,10 @@
     }
 
     function getGraphLayoutOpts(name, extra) {
+      if (name === "smart") {
+        const owner = window.kbGraphCanvases?.activeId ? null : window.kbVisSnapshotOwnerId;
+        return window.kbGraphLayout.options(extra, owner);
+      }
       if (name === "dagre") return getDagreLayoutOpts(extra);
       if (name === "cose") return getCoseLayoutOpts(extra);
       return Object.assign(
@@ -10731,45 +10235,42 @@
     function scheduleGraphSnapshotPersist(scopeId) {
       if (window.kbGraphCanvases?.activeId) { window.kbGraphCanvases.changed(); return; }
       const targetScopeId = getCurrentGraphSnapshotScopeId(scopeId);
-      if (!targetScopeId) return;
-      if (graphSnapshotPersistTimer) window.clearTimeout(graphSnapshotPersistTimer);
+      const session = graphSession;
+      const context = window.kbGraphCanvases?.contextKey;
+      if (!targetScopeId || targetScopeId !== getCurrentGraphSnapshotScopeId() || session?.replaying) return;
+      const storageKey = getGraphSnapshotStorageKey(targetScopeId);
+      window.clearTimeout(graphSnapshotPersistTimer);
       graphSnapshotPersistTimer = window.setTimeout(() => {
         graphSnapshotPersistTimer = 0;
+        if (session !== graphSession || session?.replaying || storageKey !== getGraphSnapshotStorageKey() ||
+            context !== window.kbGraphCanvases?.contextKey) return;
         persistGraphSnapshot(targetScopeId);
       }, 220);
     }
 
     function restoreGraphSnapshotAfterNextLayout(scopeId, options = {}) {
       const targetScopeId = getCurrentGraphSnapshotScopeId(scopeId);
-      if (!targetScopeId || !window.kbCy) return false;
-      const snapshot = readGraphSnapshot(targetScopeId);
-      if (!snapshot) return false;
-      const handle = () => {
-        try {
-          restoreGraphSnapshot(targetScopeId, options);
-          if (options.restoreViewport === false) {
-            const forcedNodeId = getPreferredRouteViewportNodeId();
-            if (forcedNodeId) {
-              window.setTimeout(() => {
-                try {
-                  forceCenterGraphNode(forcedNodeId);
-                  schedulePersistentRouteNodeCenter(forcedNodeId, {
-                    reason: "restore-snapshot",
-                  });
-                } catch { }
-              }, 0);
-            }
-          }
-        } catch (err) {
-          console.warn("restoreGraphSnapshotAfterNextLayout failed", err);
+      const cy = window.kbCy;
+      if (!targetScopeId || !cy || !readGraphLayoutSnapshot(targetScopeId)) return false;
+      const session = graphSession || beginGraphReplacement();
+      const storageKey = getGraphSnapshotStorageKey(targetScopeId);
+      const layout = getCurrentGraphLayoutName();
+      const restore = () => {
+        if (!session.current() || session.restore !== restore || session.replaying ||
+          cy !== window.kbCy || storageKey !== getGraphSnapshotStorageKey()) return;
+        session.restore = null;
+        if (layout !== getCurrentGraphLayoutName()) return;
+        restoreGraphSnapshot(targetScopeId, options);
+        if (options.restoreViewport === false) {
+          window.kbGraphUI?.resize?.();
+          const id = getPreferredRouteViewportNodeId();
+          if (id && isRouteNodeCenterLockActive(id)) forceCenterGraphNode(id);
         }
       };
-      window.kbCy.one("layoutstop", () => {
-        requestAnimationFrame(handle);
-      });
-      requestAnimationFrame(() => {
-        requestAnimationFrame(handle);
-      });
+      // The initial layout may finish synchronously in the Cytoscape constructor.
+      session.restore = restore;
+      cy.one("layoutstop", () => requestAnimationFrame(restore));
+      requestAnimationFrame(() => requestAnimationFrame(restore));
       return true;
     }
 
@@ -10901,6 +10402,8 @@
       window.kbTailTypeFilterMeta = window.kbTailTypeFilter ? meta || {} : null;
       applyTailTypeFilterToGraph();
       updateTailTypeFilterBadge();
+      window.kbGraphUI?.refresh(true);
+      if (!window.kbGraphCanvases?.activeId) window.kbGraphUI?.fit();
     }
 
     window.kbFilterRelationsByTailType = setTailTypeFilter;
@@ -10908,27 +10411,13 @@
 
     // Re-fit graph on container resize to keep canvas synced
     function observeResize(instance, container) {
-      try {
-        const ro = new ResizeObserver(() => {
-          try {
-            instance.resize();
-            const forcedNodeId = getPreferredRouteViewportNodeId();
-            if (window.kbViewMode === 'vis' && forcedNodeId) {
-              forceCenterGraphNode(forcedNodeId);
-              if (isRouteNodeCenterLockActive(forcedNodeId)) {
-                schedulePersistentRouteNodeCenter(forcedNodeId, {
-                  reason: "resize-lock",
-                });
-              }
-            } else if (window.kbViewMode === 'vis' && window.kbActiveVisNodeId) {
-              focusNode(window.kbActiveVisNodeId, { fit: false, duration: 0 });
-            } else {
-              instance.fit();
-            }
-          } catch { }
-        });
-        ro.observe(container);
-      } catch { }
+      const observer = new ResizeObserver(() => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        instance.resize();
+        if (!window.kbGraphCanvases?.activeId) window.kbGraphUI.resize();
+      });
+      observer.observe(container);
+      instance.one("destroy", () => observer.disconnect());
     }
 
     function createMarkerSvg(color) {
@@ -10947,17 +10436,17 @@
       nodeLabelPosition: "center",
       nodeAutoSize: true,
       nodeSize: 128,
-      nodeFontSize: 12,
+      nodeFontSize: 13,
       nodePadding: 8,
       nodeBorderWidth: 2,
-      edgeWidth: 1,
-      edgeFontSize: 11,
-      edgeColor: "#cbd5e1",
+      edgeWidth: 1.5,
+      edgeFontSize: 13,
+      edgeColor: "#a8b8ce",
       edgeLineStyle: "solid",
       edgeArrowShape: "triangle",
-      canvasMode: "grid",
+      canvasMode: "dots",
       canvasColor: "#f8fafc",
-      canvasAccent: "#dbeafe",
+      canvasAccent: "#dce3ee",
     });
 
     function getGraphStyleConfig() {
@@ -10983,10 +10472,10 @@
       return {
         isDark,
         canvasColor: usesDefault(cfg.canvasColor, KB_VIS_STYLE_DEFAULTS.canvasColor)
-          ? cssColor("--bg", isDark ? "#18181b" : "#f8fafc")
+          ? (isDark ? "#171a22" : "#f8fafd")
           : cfg.canvasColor,
         canvasAccent: usesDefault(cfg.canvasAccent, KB_VIS_STYLE_DEFAULTS.canvasAccent)
-          ? (isDark ? "rgba(161, 161, 170, 0.10)" : "#dbeafe")
+          ? (isDark ? "rgba(161, 161, 170, 0.16)" : "#dce3ee")
           : cfg.canvasAccent,
         nodeBackground: cssColor("--surface-0", isDark ? "#202023" : "#ffffff"),
         nodeBorder: cssColor("--border-strong", isDark ? "#52525b" : "#cbd5e1"),
@@ -10995,7 +10484,7 @@
         border: cssColor("--border", isDark ? "#3f3f46" : "#e2e8f0"),
         accent: cssColor("--accent", isDark ? "#818cf8" : "#4f46e5"),
         edgeColor: usesDefault(cfg.edgeColor, KB_VIS_STYLE_DEFAULTS.edgeColor)
-          ? (isDark ? "#52525b" : "#cbd5e1")
+          ? (isDark ? "#65718a" : "#a8b8ce")
           : cfg.edgeColor,
         selectedBackground: isDark ? "#312e55" : "#eef2ff",
         highlightBackground: isDark ? "#3b2f16" : "#fffbeb",
@@ -11059,6 +10548,7 @@
       if (!window.kbCy) return;
       try {
         window.kbCy.style(buildCyStyle()).update();
+        window.kbGraphUI.refresh(true);
         syncGraphLayoutAppearance();
       } catch (err) {
         console.warn("applyCurrentGraphStyleConfig failed", err);
@@ -11067,7 +10557,6 @@
 
     function getCurrentGraphDbScope() {
       try {
-        const url = new URL(window.location.href);
         return String(window.getCurrentDbParam() || "default").trim() || "default";
       } catch {
         return "default";
@@ -11075,14 +10564,8 @@
     }
 
     function getCurrentGraphSnapshotScopeId(preferredId) {
-      const raw = String(
-        preferredId ||
-        window.kbVisSnapshotOwnerId ||
-        window.kbActiveVisNodeId ||
-        window.kbSelectedRowId ||
-        document.getElementById("fId")?.value ||
-        "",
-      ).trim();
+      // Inspecting a node in a whole-graph view must not replace its personal snapshot.
+      const raw = String(preferredId || window.kbVisSnapshotOwnerId || "").trim();
       if (!raw) return "";
       return stripEntityIdPrefix(raw) || raw;
     }
@@ -11185,10 +10668,18 @@
       return localUpdatedAt >= serverUpdatedAt ? localSnapshot : serverSnapshot;
     }
 
+    function readGraphLayoutSnapshot(scopeId) {
+      // Branches are shared across layouts. Positions and viewport belong to
+      // the layout that produced them. Older snapshots may omit its name.
+      const snapshot = readGraphSnapshot(scopeId);
+      const layout = String(snapshot?.layout || "").trim().toLowerCase();
+      return layout && layout !== getCurrentGraphLayoutName() ? null : snapshot;
+    }
+
     function persistGraphSnapshot(scopeId) {
       if (window.kbGraphCanvases?.activeId) return;
       const key = getGraphSnapshotStorageKey(scopeId);
-      if (!key || !window.kbCy) return;
+      if (!key || key !== getGraphSnapshotStorageKey() || !window.kbCy) return;
       try {
         const snapshot = buildGraphSnapshotPayload(scopeId);
         window.localStorage.setItem(key, JSON.stringify(snapshot));
@@ -11213,6 +10704,7 @@
         db: getCurrentGraphDbScope(),
         updatedAt: Date.now(),
         layout: getCurrentGraphLayoutName(),
+        autoPositions: getCurrentGraphLayoutName() === "smart" && !window.kbCy?.scratch("_gwManual"),
         pan: window.kbCy && window.kbCy.pan ? window.kbCy.pan() : { x: 0, y: 0 },
         zoom: window.kbCy && window.kbCy.zoom ? window.kbCy.zoom() : 1,
         nodes,
@@ -11284,7 +10776,11 @@
           ele.select();
         } catch { }
         try {
-          window.kbCy.center(ele);
+          if (getCurrentGraphLayoutName() === "smart" && window.kbViewMode === "vis") {
+            window.kbGraphUI.fit();
+          } else {
+            window.kbCy.center(ele);
+          }
         } catch {
           return false;
         }
@@ -11298,7 +10794,7 @@
       if (window.kbGraphCanvases?.activeId && !options.clearOnly) return false;
       try {
         const routeNodeId = ensureEntityIdPrefix(nodeId || getPreferredRouteViewportNodeId());
-        if (!routeNodeId) return false;
+        if (!routeNodeId && !options.clearOnly) return false;
         const reason = String(options.reason || "").trim();
         const clearOnly = options.clearOnly === true;
         if (!Array.isArray(window.kbRouteCenterTimers)) {
@@ -11315,7 +10811,7 @@
         if (clearOnly) return true;
         window.kbPendingRouteCenterNodeId = routeNodeId;
         window.kbPendingRouteCenterReason = reason;
-        const steps = [0, 80, 180, 320, 520, 820, 1200, 1800, 2600, 3400, 4200];
+        const steps = [0, 80, 240];
         const timers = [];
         const recenter = () => {
           try {
@@ -11377,23 +10873,25 @@
 
     function restoreGraphSnapshot(scopeId, options = {}) {
       if (!window.kbCy) return false;
-      const snapshot = readGraphSnapshot(scopeId);
+      const snapshot = readGraphLayoutSnapshot(scopeId);
       if (!snapshot || !snapshot.nodes || typeof snapshot.nodes !== "object") return false;
       const restoreViewport = options.restoreViewport !== false;
       try {
+        // Recompute automatic coordinates for the available canvas. Preserve manual snapshots.
+        const auto = snapshot.autoPositions && getCurrentGraphLayoutName() === "smart";
         let matched = 0;
         window.kbCy.batch(() => {
           window.kbCy.nodes().forEach((node) => {
-            const saved = snapshot.nodes[node.id()];
-            if (!saved) return;
+            const saved = snapshot.nodes[node.id()] || snapshot.nodes[stripEntityIdPrefix(node.id())] ||
+              snapshot.nodes[ensureEntityIdPrefix(node.id())];
+            if (!Number.isFinite(saved?.x) || !Number.isFinite(saved?.y)) return;
             matched += 1;
-            node.position({
-              x: Number(saved.x) || 0,
-              y: Number(saved.y) || 0,
-            });
+            if (auto) return;
+            node.position({ x: saved.x, y: saved.y });
           });
         });
         if (!matched) return false;
+        window.kbCy.scratch("_gwManual", !auto);
         if (
           restoreViewport &&
           snapshot.pan &&
@@ -11437,108 +10935,83 @@
     }
 
     function collapseNodeOutgoingNeighborhood(nodeId) {
-      if (!window.kbCy) return;
-      const normalizedId = getCurrentGraphSnapshotScopeId(nodeId);
-      if (!normalizedId) return;
-      const rootCandidates = [ensureEntityIdPrefix(nodeId || ""), stripEntityIdPrefix(nodeId || "") || String(nodeId || "").trim()]
-        .filter(Boolean);
-      let rootNode = null;
-      for (const candidate of rootCandidates) {
-        const found = window.kbCy.getElementById(candidate);
-        if (found && !found.empty()) {
-          rootNode = found;
-          break;
-        }
-      }
-      if (!rootNode || rootNode.empty()) return;
-
-      const nodesToRemove = new Set();
-      const edgesToRemove = new Set();
-      const queue = [];
-      try {
-        rootNode.outgoers("edge").forEach((edge) => {
-          const target = edge.target?.();
-          if (!target || target.empty?.()) return;
-          const targetId = String(target.id?.() || "").trim();
-          if (!targetId) return;
-          edgesToRemove.add(edge.id());
-          nodesToRemove.add(targetId);
-          queue.push(target);
-        });
-      } catch { }
-
-      while (queue.length) {
-        const current = queue.shift();
-        if (!current || current.empty?.()) continue;
-        try {
-          current.outgoers("edge").forEach((edge) => {
-            const child = edge.target?.();
-            if (!child || child.empty?.()) return;
-            const childId = String(child.id?.() || "").trim();
-            if (!childId) return;
-            edgesToRemove.add(edge.id());
-            if (!nodesToRemove.has(childId)) {
-              nodesToRemove.add(childId);
-              queue.push(child);
+      const cy = window.kbCy;
+      const root = findNeighborhoodNode(nodeId);
+      if (!root?.length) return;
+      const branch = root.outgoers("edge").filter(edge => edge.scratch("_kbExpansion"));
+      unmarkNodeOutgoingExpanded(nodeId);
+      if (branch.length) {
+        cy.batch(() => {
+          branch.remove();
+          // Base graph, manually added links and other branches may still need
+          // these nodes. Reachability also handles cycles with no surviving root.
+          const retained = new Set();
+          const queue = [];
+          const keep = node => {
+            if (retained.has(node.id())) return;
+            retained.add(node.id());
+            queue.push(node);
+          };
+          keep(root);
+          cy.nodes().forEach(node => {
+            if (!node.scratch("_kbExpansion")) keep(node);
+          });
+          cy.edges().forEach(edge => {
+            if (!edge.scratch("_kbExpansion")) {
+              keep(edge.source());
+              keep(edge.target());
             }
           });
-        } catch { }
-      }
-
-      if (!nodesToRemove.size && !edgesToRemove.size) {
-        unmarkNodeOutgoingExpanded(normalizedId);
-        scheduleGraphSnapshotPersist();
-        return;
-      }
-
-      window.kbCy.batch(() => {
-        Array.from(edgesToRemove).forEach((edgeId) => {
-          try {
-            const edge = window.kbCy.getElementById(edgeId);
-            if (edge && !edge.empty()) edge.remove();
-          } catch { }
+          for (let i = 0; i < queue.length; i++) queue[i].outgoers("node").forEach(keep);
+          const orphaned = cy.nodes().filter(node => !retained.has(node.id()));
+          orphaned.forEach(node => unmarkNodeOutgoingExpanded(node.id()));
+          orphaned.remove();
         });
-        Array.from(nodesToRemove).forEach((targetId) => {
-          try {
-            const node = window.kbCy.getElementById(targetId);
-            if (node && !node.empty()) node.remove();
-          } catch { }
-        });
-      });
-
-      Array.from(nodesToRemove).forEach((targetId) => {
-        unmarkNodeOutgoingExpanded(targetId);
-      });
-      unmarkNodeOutgoingExpanded(normalizedId);
-      scheduleDagreEdgeLabelVisibilityRefresh();
+        syncNeighborhoodData();
+        window.kbApplyTailTypeFilter?.();
+        layoutNeighborhoodChange();
+      }
       scheduleGraphSnapshotPersist();
     }
 
     async function restoreExpandedOutgoingState(scopeId) {
-      const snapshot = readGraphSnapshot(scopeId);
-      const ownerScopeId = getCurrentGraphSnapshotScopeId(scopeId);
-      const expandedNodeIds = Array.isArray(snapshot?.expandedOutgoingNodeIds)
-        ? snapshot.expandedOutgoingNodeIds
-        : [];
-      const restoreIds = expandedNodeIds
-        .map((id) => getCurrentGraphSnapshotScopeId(id))
-        .filter((id) => id && id !== ownerScopeId);
-      if (!restoreIds.length) return;
-      if (window.kbRestoringExpandedOutgoingState === ownerScopeId) return;
-      window.kbRestoringExpandedOutgoingState = ownerScopeId;
+      const owner = getCurrentGraphSnapshotScopeId(scopeId);
+      const snapshot = readGraphSnapshot(owner);
+      if (!owner || !Array.isArray(snapshot?.expandedOutgoingNodeIds)) return;
+      const pending = new Set(snapshot.expandedOutgoingNodeIds.map(stripEntityIdPrefix).filter(Boolean));
+      const session = graphSession || beginGraphReplacement();
+      if (!pending.size || session.replaying || !session.current() || owner !== getCurrentGraphSnapshotScopeId()) return;
+      session.replaying = true;
+      session.restore = null;
+      window.clearTimeout(graphSnapshotPersistTimer);
+      const expanded = [];
       try {
-        for (const nodeId of restoreIds) {
-          await loadNodeNeighborhood(nodeId, {
-            replace: false,
-            direction: "outgoing",
-            preserveSnapshotOwner: true,
-            skipExpandedStateMark: true,
-          });
+        // A shared node may appear before its remaining parent in a saved snapshot.
+        // Do not reintroduce disconnected branches when permissions or data changed.
+        while (pending.size) {
+          const previousSize = pending.size;
+          for (const id of pending) {
+            if (!session.current() || owner !== getCurrentGraphSnapshotScopeId()) return;
+            if (!findNeighborhoodNode(id)?.length) continue;
+            pending.delete(id);
+            if (id === owner || await loadNodeNeighborhood(id, {
+              replace: false, direction: "outgoing", preserveSnapshotOwner: true, skipExpandedStateMark: true,
+            })) expanded.push(id);
+          }
+          if (pending.size === previousSize) break;
         }
-      } catch (err) {
-        console.warn("restoreExpandedOutgoingState failed", err);
+        if (!session.current() || owner !== getCurrentGraphSnapshotScopeId()) return;
+        syncNeighborhoodData();
+        // Lay out newly discovered nodes once, then restore saved manual positions.
+        const cy = window.kbCy;
+        syncGraphLayoutAppearance();
+        cy.layout(getSelectedGraphLayoutOpts({ animate: false, fit: false, randomize: false })).run();
+        const restoreViewport = !shouldPreferRouteNodeViewport();
+        const restored = restoreGraphSnapshot(owner, { restoreViewport });
+        resetExpandedOutgoingNodeIds(expanded);
+        if (!restored || !restoreViewport) window.kbGraphUI?.fit();
       } finally {
-        window.kbRestoringExpandedOutgoingState = "";
+        session.replaying = false;
       }
     }
 
@@ -11603,11 +11076,16 @@
       };
     }
 
-    function getGraphNodeSizeStyle(cfg) {
+    function getGraphNodeSizeStyle(cfg, ele) {
       const fixed = cfg.nodeAutoSize === false;
       const size = Math.min(240, Math.max(24, Number(cfg.nodeSize) || 128));
-      const dimension = fixed ? size : cfg.nodeShape === "circle" ? 128 : "label";
-      return { width: dimension, height: dimension };
+      if (fixed) return { width: size, height: size };
+      if (cfg.nodeShape === "circle") return { width: 128, height: 128 };
+      const font = Number(cfg.nodeFontSize) || 13;
+      const lines = formatGraphNodeLabel(ele).split("\n");
+      const width = Math.max(...lines.map(line => Array.from(line).length * font));
+      const limit = ele.selected() ? 148 : 112;
+      return { width: Math.min(limit, Math.max(42, width)), height: font * 1.3 * lines.length };
     }
 
     function buildCyStyle() {
@@ -11619,49 +11097,11 @@
         return Object.assign({}, cfg, key && Object.hasOwn(ontologyStyles, key) ? ontologyStyles[key] : {});
       };
       return [
-        // 节点有 image 字段时显示为圆形头像
-        {
-          selector: 'node[image][image!=""]',
-          style: {
-            'background-image': 'data(image)',
-            'background-fit': 'cover',
-            'background-position-x': '50%',
-            'background-position-y': '50%',
-            'background-opacity': 1,
-            'border-width': Math.max(2, Number(cfg.nodeBorderWidth) + 1 || 3),
-            'border-color': (ele) => ele.data("color") || palette.accent,
-            'shape': 'ellipse',
-            'width': 56,
-            'height': 56,
-            'label': (ele) => formatGraphNodeLabel(ele, {
-              compactLimit: 12,
-              expandedLimit: 24,
-              lineLength: 12,
-            }),
-            'text-valign': 'bottom',
-            'text-halign': 'center',
-            'font-size': `${Math.max(11, Number(cfg.nodeFontSize) + 1 || 13)}px`,
-            'font-weight': '600',
-            'color': palette.text,
-            'text-wrap': 'wrap',
-            'text-max-width': '112px',
-            'text-background-opacity': 0,
-            'text-margin-y': 25,
-            'padding': '0px',
-            'shadow-blur': 12,
-            'shadow-color': palette.shadow,
-            'shadow-offset-x': 0,
-            'shadow-offset-y': 2,
-            'transition-property': 'border-color, shadow-blur, width, height',
-            'transition-duration': '200ms',
-            'border-style': 'double',
-          },
-        },
         // 普通节点样式
         {
           selector: "node",
           style: {
-            "background-color": (ele) => ele.data("color") || palette.nodeBackground,
+            "background-color": palette.nodeBackground,
             "border-width": (ele) => Number(nodeConfig(ele).nodeBorderWidth) || 2,
             "border-color": (ele) => ele.data("color") || palette.nodeBorder,
             label: (ele) => formatGraphNodeLabel(ele),
@@ -11672,11 +11112,10 @@
             "font-size": (ele) => Number(nodeConfig(ele).nodeFontSize) || 12,
             "font-weight": "500",
             color: palette.text,
-            width: (ele) => getGraphNodeSizeStyle(nodeConfig(ele)).width,
-            height: (ele) => getGraphNodeSizeStyle(nodeConfig(ele)).height,
+            width: (ele) => getGraphNodeSizeStyle(nodeConfig(ele), ele).width,
+            height: (ele) => getGraphNodeSizeStyle(nodeConfig(ele), ele).height,
             padding: (ele) => Number(nodeConfig(ele).nodePadding) || 8,
             "text-wrap": "ellipsis",
-            "text-overflow": "ellipsis",
             "text-max-width": "112px",
             shape: (ele) => nodeConfig(ele).nodeShape === "circle" ? "ellipse" : (nodeConfig(ele).nodeShape || "round-rectangle"),
             "text-background-opacity": 0,
@@ -11686,28 +11125,12 @@
           selector: "node:selected",
           style: {
             label: (ele) => formatGraphNodeLabel(ele),
-            "background-color": (ele) => ele.data("color") || palette.selectedBackground,
-            "shadow-blur": 10,
-            "shadow-color": palette.isDark ? "rgba(129, 140, 248, 0.38)" : "rgba(79, 70, 229, 0.24)",
-            "shadow-opacity": 1,
+            "background-color": palette.selectedBackground,
             "text-wrap": (ele) => nodeConfig(ele).nodeShape === "circle" ? "ellipsis" : "wrap",
-            "text-overflow": (ele) => nodeConfig(ele).nodeShape === "circle" ? "ellipsis" : "clip",
             "text-max-width": (ele) => nodeConfig(ele).nodeShape === "circle" ? "112px" : "148px",
           },
         },
-        {
-          selector: "node.highlight",
-          style: {
-            "border-color": "#f59e0b",
-            "border-width": 3,
-            "background-color": palette.highlightBackground,
-            "shadow-color": "rgba(245, 158, 11, 0.45)",
-            "shadow-blur": 18,
-            "shadow-opacity": 1,
-            "shadow-offset-x": 0,
-            "shadow-offset-y": 0,
-          },
-        },
+        ...(window.kbGraphUI?.styles(palette, cfg) || []),
         {
           selector: "edge",
           style: {
@@ -11720,18 +11143,22 @@
             label: "data(label)",
             "text-events": "yes",
             "font-size": `${Number(cfg.edgeFontSize) || 11}px`,
-            "text-rotation": "autorotate",
+            "text-rotation": "none",
+            "control-point-step-size": 78,
+            "text-wrap": "ellipsis",
+            "text-max-width": 104,
+            "min-zoomed-font-size": 8,
             "text-background-opacity": 1,
-            "text-background-color": palette.nodeBackground,
+            "text-background-color": palette.canvasColor,
             "text-background-padding": "3px",
-            "text-border-opacity": 1,
-            "text-border-width": 1,
+            "text-border-opacity": 0,
+            "text-border-width": 0,
             "text-border-color": palette.border,
             "text-border-style": "solid",
-            "text-border-radius": "4px",
+            "text-background-shape": "roundrectangle",
             color: palette.muted,
-            "text-margin-y": -10,
-            "arrow-scale": 0.8,
+            "text-margin-y": 0,
+            "arrow-scale": 1,
           },
         },
         {
@@ -11774,16 +11201,18 @@
           },
         },
         {
-          selector: "edge:selected",
+          selector: "edge.edge-hovered, edge.gw-preview, edge.highlight-edge, edge:selected",
           style: {
-            width: 2,
-            "line-color": palette.accent,
-            "target-arrow-color": palette.accent,
-            color: palette.text,
-            "font-weight": "bold",
-            "z-index": 999,
+            "line-color": palette.accent, "target-arrow-color": palette.accent,
+            "text-border-color": palette.accent, "min-zoomed-font-size": 0,
+            "color": palette.text, width: Math.max(2, Number(cfg.edgeWidth)), "z-index": 990,
           },
         },
+        { selector: ".gw-dim", style: { opacity: 0.16 } },
+        { selector: ".gw-preview", style: { opacity: 1, "z-index": 995 } },
+        { selector: "edge.gw-preview, edge.highlight-edge", style: { "text-opacity": 1, "text-background-opacity": 1 } },
+        { selector: ".gw-hidden", style: { display: "none" } },
+        { selector: "edge.gw-unlabelled", style: { label: "" } },
         {
           selector: ".faded",
           style: {
@@ -11891,17 +11320,22 @@
     }
 
     async function loadGraph(prefetchedData) {
+      const full = prefetchedData?.full === true;
+      if (full) prefetchedData = null;
+      const canvasId = window.kbGraphCanvases?.activeId || null;
+      if (canvasId && !prefetchedData) return;
+      const ticket = canvasId ? null : prefetchedData ? graphSession : beginGraphReplacement();
+      const stale = () => canvasId !== (window.kbGraphCanvases?.activeId || null) || (ticket && !ticket.current());
       if (document.readyState === "loading") {
         await new Promise((resolve) => {
           document.addEventListener("DOMContentLoaded", resolve, { once: true });
         });
       }
-      if (window.kbGraphCanvases?.activeId && !prefetchedData) return;
-      const canvasId = window.kbGraphCanvases?.activeId || null;
+      if (stale()) return;
       showGraphLoading(true, '加载图谱数据…');
       try {
         // 关联视图默认只加载选中节点的一层关系，避免一次性载入全部关系
-        if (!prefetchedData && window.kbViewMode === 'vis') {
+        if (!full && !prefetchedData && window.kbViewMode === 'vis' && window.kbVisSnapshotOwnerId !== '') {
           const selectedNodeId = ensureEntityIdPrefix(
             (window.kbActiveVisNodeId || '').trim() ||
             (window.kbSelectedRowId || '').trim() ||
@@ -11913,13 +11347,15 @@
             return;
           }
         }
-        const data = prefetchedData || (
-          window.kbViewMode === 'vis'
-            ? { nodes: [], edges: [] }
-            : await fetchGraph()
-        );
-        if (canvasId !== (window.kbGraphCanvases?.activeId || null)) return;
-
+        const data = prefetchedData || (window.kbViewMode === 'vis' && !full
+          ? { nodes: [], edges: [] } : await fetchGraph(ticket?.controller.signal));
+        if (stale()) return;
+        if (!prefetchedData) {
+          window.kbVisSnapshotOwnerId = "";
+          window.kbVisSnapshotOwnerPayload = null;
+          resetExpandedOutgoingNodeIds([]);
+          window.kbGraphUI.reset();
+        }
         const nodesRaw = data.nodes || (data.elements && data.elements.nodes) || [];
         const edgesRaw = data.edges || (data.elements && data.elements.edges) || [];
         nodesRaw.forEach((n) => normalizeGraphNodeData(n.data || n));
@@ -11946,7 +11382,7 @@
             edges: edgesRaw.map((e) => e.data || e),
             counts: data.counts,
           };
-          renderLegend(nodesRaw, edgesRaw);
+
         } catch { }
         const container = document.getElementById("cy");
         applyGraphCanvasBackground();
@@ -11959,11 +11395,11 @@
             elements: arr,
             style: buildCyStyle(),
             layout: getSelectedGraphLayoutOpts({ animate: false, randomize: true }),
-            minZoom: 0.2,
+            minZoom: 0.02,
             maxZoom: 3.0,
-            wheelSensitivity: 0.2,
             boxSelectionEnabled: false,
           });
+          window.kbGraphUI.attach(window.kbCy);
           willRestoreInitialSnapshot = restoreGraphSnapshotAfterNextLayout(initialSnapshotScopeId, {
             restoreViewport: restoreInitialSnapshotViewport,
           });
@@ -11972,15 +11408,8 @@
             try {
               scheduleGraphSnapshotPersist();
               const forcedNodeId = getPreferredRouteViewportNodeId();
-              if (forcedNodeId) {
-                if (isRouteNodeCenterLockActive(forcedNodeId)) {
-                  schedulePersistentRouteNodeCenter(forcedNodeId, {
-                    reason: "layoutstop-lock",
-                  });
-                }
-                schedulePersistentRouteNodeCenter(forcedNodeId, {
-                  reason: "layoutstop",
-                });
+              if (forcedNodeId && isRouteNodeCenterLockActive(forcedNodeId)) {
+                schedulePersistentRouteNodeCenter(forcedNodeId, { reason: "layoutstop-lock" });
               }
               if (getCurrentGraphLayoutName() !== "dagre") return;
               requestAnimationFrame(() => {
@@ -12544,7 +11973,9 @@
 
           const updateDeleteEdgeButtonState = () => {
             if (!cyBtnDeleteEdge) return;
-            cyBtnDeleteEdge.disabled = !selectedEdge;
+            const personal = !!window.kbGraphCanvases?.activeId;
+            cyBtnDeleteEdge.disabled = !selectedEdge || (!personal && selectedEdge.source().data('can_edit') === false);
+            cyBtnDeleteEdge.querySelector('span').textContent = personal ? '移出当前画布' : '删除选中关系';
           };
 
           const normalizeGraphNodePanelId = (value) => {
@@ -12600,6 +12031,7 @@
             try {
               if (typeof enterEditById === 'function') {
                 await enterEditById(keepNodeId, {
+                  preserveGraphRoute: true,
                   skipGraphFocus: options.skipGraphFocus === true,
                 });
               }
@@ -12722,6 +12154,7 @@
               );
             }
 
+            if (edge.removed() || edge.source().data('can_edit') === false) return false;
             const confirmDelete = confirm(`确定删除关系 "${sourceLabel}" —[${edgeLabel}]→ "${targetLabel}" 吗？`);
             if (!confirmDelete) return false;
 
@@ -12750,7 +12183,7 @@
           // 点击边选中
           window.kbCy.on('tap', 'edge', async function (e) {
             const edge = e.target;
-            await selectGraphEdge(edge, { scroll: true });
+            await selectGraphEdge(edge, { scroll: true, skipGraphFocus: true });
           });
 
           // 点击空白区域取消选中
@@ -12825,72 +12258,6 @@
             });
           }
 
-          // Attach toolbar handlers (safe wrappers)
-          function safeCyAction(fn) {
-            return function () {
-              try {
-                if (!window.kbCy) return;
-                fn(window.kbCy);
-              } catch (e) {
-                console.error("cy action error", e);
-              }
-            };
-          }
-
-          // Header mini toolbar (removed – bindings moved to initVisPanelControls)
-
-          // Inline toolbar
-          try {
-            document.getElementById("cy_btnFit").onclick = safeCyAction(
-              (cy) => cy.fit()
-            );
-            document.getElementById("cy_btnZoomIn").onclick = safeCyAction(
-              (cy) => cy.zoom({ level: Math.min(cy.zoom() * 1.25, 3.0) })
-            );
-            document.getElementById("cy_btnZoomOut").onclick = safeCyAction(
-              (cy) => cy.zoom({ level: Math.max(cy.zoom() * 0.8, 0.2) })
-            );
-            document.getElementById("cy_btnLayout").onclick = safeCyAction(
-              (cy) =>
-                cy
-                  .layout(
-                    getSelectedGraphLayoutOpts({
-                      animate: true,
-                      randomize: false,
-                    })
-                  )
-                  .run()
-            );
-            const legendToggleBtn = document.getElementById("cy_btnLegendToggle");
-            if (legendToggleBtn) {
-              legendToggleBtn.onclick = toggleLegendVisible;
-            }
-            const legendLeftBtn = document.getElementById("cy_btnLegend");
-            if (legendLeftBtn) {
-              legendLeftBtn.onclick = toggleLegendVisible;
-            }
-          } catch (e) { }
-          // sync legend toggle buttons state
-          try {
-            function syncLegendButtons() {
-              const visible = Boolean(window.kbLegendVisible);
-              const i = document.getElementById("cy_btnLegend");
-              const toggle = document.getElementById("cy_btnLegendToggle");
-              try {
-                if (i) {
-                  i.classList.toggle("active", visible);
-                }
-              } catch { }
-              try {
-                if (toggle) {
-                  toggle.classList.toggle("active", visible);
-                }
-              } catch { }
-            }
-            setLegendVisible(window.kbLegendVisible);
-            syncLegendButtons();
-          } catch (e) { }
-
           const nodeContextMenu = document.createElement('div');
           nodeContextMenu.id = 'kb-node-context-menu';
           nodeContextMenu.style.position = 'fixed';
@@ -12929,7 +12296,7 @@
 
           const nodeImageUploadInput = document.createElement('input');
           nodeImageUploadInput.type = 'file';
-          nodeImageUploadInput.accept = 'image/*,.mov,video/quicktime';
+          nodeImageUploadInput.accept = 'image/*';
           nodeImageUploadInput.style.display = 'none';
           document.body.appendChild(nodeImageUploadInput);
 
@@ -13003,19 +12370,12 @@
           }
 
           function setNodeContextMenuItems(node) {
-            const attrImageExists = Array.isArray(window.kbAttrItems)
-              ? window.kbAttrItems.some((it) => {
-                const key = typeof it.key === 'string' ? it.key.toLowerCase() : '';
-                return (
-                  it.datatype === 'commonsMedia' || key === 'image' || key.includes('image')
-                );
-              })
-              : false;
-            const hasImage = !!node?.data('image') || attrImageExists;
+            const hasImage = !!node.data('image');
             nodeContextMenu.innerHTML = '';
 
             const addItem = (text, onClick, disabled = false) => {
               const item = document.createElement('button');
+              item.disabled = disabled;
               item.type = 'button';
               item.textContent = text;
               item.style.width = '100%';
@@ -13043,7 +12403,8 @@
               nodeContextMenu.appendChild(item);
             };
 
-            addItem('查看详情', () => {
+            addItem('查看详情', async () => {
+              if (document.fullscreenElement) await document.exitFullscreen();
               if (!node) return;
               const nodeId = node.id();
               if (!nodeId) return;
@@ -13054,7 +12415,7 @@
               }
             });
 
-            addItem('加载下级关系', async () => {
+            addItem(isNodeOutgoingExpanded(node.id()) ? '收起下级关系' : '展开下级关系', async () => {
               if (!node) return;
               const nodeId = node.id();
               if (!nodeId || typeof loadNodeNeighborhood !== 'function') return;
@@ -13083,6 +12444,7 @@
               });
             }
 
+            if (node.data('can_edit') === false) return;
             addItem('上传节点图像', () => {
               if (!node) return;
               currentContextNode = node;
@@ -13090,11 +12452,7 @@
               nodeImageUploadInput.click();
             });
 
-            addItem('清除节点图像', () => {
-              if (!node) return;
-              currentContextNode = node;
-              clearNodeImage(node);
-            }, !hasImage);
+            addItem('移除当前图片', () => changeGraphImage(node), !hasImage);
           }
 
           function showNodeContextMenu(node, clientX, clientY) {
@@ -13117,81 +12475,133 @@
             }
           }
 
-          async function getNodeImageAttribute(nodeId) {
-            if (!nodeId) return null;
-            const matchByImageKey = (item) => {
-              if (!item || !item.key) return false;
-              const key = String(item.key).toLowerCase();
-              return key === 'image' || key.includes('image');
-            };
-            const matches = Array.isArray(window.kbAttrItems) ? window.kbAttrItems : [];
-            let found = matches.find(
-              (it) => it.datatype === 'commonsMedia' || matchByImageKey(it),
-            );
-            if (found) return found;
-            if (typeof window.loadAttributes === 'function') {
-              try {
-                await window.loadAttributes(nodeId);
-                const refreshed = Array.isArray(window.kbAttrItems) ? window.kbAttrItems : [];
-                found = refreshed.find(
-                  (it) => it.datatype === 'commonsMedia' || matchByImageKey(it),
-                );
-                return found || null;
-              } catch (e) {
-                console.warn('getNodeImageAttribute loadAttributes failed', e);
-              }
-            }
-            return null;
+          // Read the context target directly. The editor's attribute list can belong to a different node.
+          const imageUpdates = new Set();
+          async function graphImageRequest(id, db, path, options) {
+            const url = new URL(path, window.location.origin);
+            url.searchParams.set('db', db);
+            if (!options) url.searchParams.set('id', ensureEntityIdPrefix(id));
+            const response = await fetch(url, options);
+            if (!response.ok) throw new Error(response.status === 403 ? '无权编辑此节点' : '图片请求失败，请刷新后重试');
+            return response.json();
           }
 
-          function syncNodeImageToEntityList(nodeId, imageUrl) {
-            const normalizeId = (value) =>
-              String(value || '')
-                .trim()
-                .replace(/^entity\//, '');
-            const nid = normalizeId(nodeId);
-            if (!nid) return;
-            const nextImage = String(imageUrl || '').trim();
-
-            const syncList = (list) => {
-              if (!Array.isArray(list)) return false;
-              let changed = false;
-              list.forEach((item) => {
-                if (!item || typeof item !== 'object') return;
-                const itemId = normalizeId(item.id || item._id);
-                if (!itemId || itemId !== nid) return;
-                if (nextImage) {
-                  const currentImages = Array.isArray(item.images)
-                    ? item.images.filter((v) => !!String(v || '').trim())
-                    : [];
-                  if (!currentImages.includes(nextImage)) {
-                    currentImages.push(nextImage);
-                  }
-                  item.images = currentImages;
-                  item.image = nextImage;
-                } else {
-                  item.images = [];
-                  item.image = '';
-                }
-                changed = true;
-              });
-              return changed;
+          function syncGraphImages(node, saved, changedAttribute) {
+            const id = stripEntityIdPrefix(node.id());
+            if (stripEntityIdPrefix(saved?.id) !== id || !Array.isArray(saved.images)) {
+              throw new Error('未能确认保存结果，请刷新图谱');
+            }
+            const images = [...saved.images];
+            const image = getFirstGraphNodeImage(saved);
+            node.removeStyle?.('background-image');
+            node.data({ images, image });
+            const update = item => {
+              if (item && stripEntityIdPrefix(item.id || item._id) === id) {
+                item.images = [...images];
+                item.image = image;
+              }
             };
+            for (const items of [window.kbTableNodes, window.kbShortsNodes, window.kbData?.nodes]) {
+              if (Array.isArray(items)) items.forEach(update);
+            }
+            update(window.kbTableNodeMap?.get(id));
+            update(window.kbTableNodeMap?.get(ensureEntityIdPrefix(id)));
+            update(window.kbVisSnapshotOwnerPayload);
+            if (stripEntityIdPrefix(document.getElementById('fId')?.value) !== id) return;
+            update(window.kbCurrentNodePayload);
+            if (!window.kbEditorImagesDirty) {
+              window.kbPendingEntityImages = [...images];
+              window.kbPendingEntityImageDataUrl = image;
+              window.syncEditorImagePreviewFromPending?.();
+            }
+            if (changedAttribute) window.loadAttributes?.(id, { force: true });
+          }
 
-            const changedTable = syncList(window.kbTableNodes);
-            const changedShorts = syncList(window.kbShortsNodes);
-            if (!changedTable && !changedShorts) return;
-
+          async function changeGraphImage(node, file = null) {
+            if (!node || node.removed?.() || node.data('can_edit') === false) return;
+            const id = stripEntityIdPrefix(node.id());
+            const db = getCurrentGraphDbScope();
+            const canvasContext = window.kbGraphCanvases?.contextKey;
+            const key = JSON.stringify([db, id]);
+            const current = node.data('image') || '';
+            if (!id || imageUpdates.has(key)) return;
+            if (!file && (!current || !confirm('移除「' + (node.data('label') || id) + '」当前显示的图片？其余图片将保留。'))) return;
+            const isCurrent = () => !node.removed?.() && db === getCurrentGraphDbScope() &&
+              canvasContext === window.kbGraphCanvases?.contextKey;
+            const request = (path, options) => graphImageRequest(id, db, path, options);
+            imageUpdates.add(key);
             try {
-              if (typeof window.renderTableList === 'function') {
-                window.renderTableList();
+              if (file && (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024)) {
+                throw new Error('请选择不超过 20 MB 的图片');
               }
-            } catch (e) {
-              console.warn('syncNodeImageToEntityList render failed', e);
+              const [{ node: saved }, { items }] = await Promise.all([
+                request('/api/kb/node'), request('/api/kb/node/attributes?status=all')
+              ]);
+              if (!isCurrent()) return;
+              if (stripEntityIdPrefix(saved?.id) !== id || saved.can_edit !== true ||
+                  !Array.isArray(saved.images) || !Array.isArray(items) ||
+                  items.some(item => stripEntityIdPrefix(item.node_id) !== id)) {
+                throw new Error('无法确认节点图片或编辑权限，请刷新后重试');
+              }
+              if (getFirstGraphNodeImage(saved) !== current) {
+                syncGraphImages(node, saved, true);
+                throw new Error('节点图片已更新，请确认后重试');
+              }
+              const media = items.filter(item => item.datatype === 'commonsMedia' ||
+                /^(image|图像)$/i.test(item.property) || /^(image|图像)$/i.test(item.property_label_zh));
+              const matches = media.filter(item => current && collectGraphImageCandidates(item.value).includes(current));
+              const attr = matches[0];
+              const values = attr ? [].concat(attr.value) : [];
+              if (matches.length > 1 || (attr && (!attr.id || !attr.property || values.some(v => typeof v !== 'string')))) {
+                throw new Error('此图片关联了复杂属性，请在知识编辑面板中修改');
+              }
+              const otherImages = list => list.filter(v => normalizeGraphImageUrl(v) !== current);
+              let uploaded = '';
+              if (file) {
+                const form = new FormData();
+                form.append('file', file);
+                const result = await apiPostForm('/api/kb/upload-image', form);
+                if (!isCurrent()) return;
+                if (!result?.url) throw new Error('图片上传失败');
+                uploaded = result.url;
+              }
+              let updated;
+              // Attribute writes re-merge nodes.images. Remove the displayed copy there first,
+              // keeping the remaining attribute values and independently uploaded images.
+              if (!attr || !file) {
+                const images = file ? [uploaded, ...saved.images] : otherImages(saved.images);
+                updated = (await apiPost('/api/kb/nodes/update', { id, images })).node;
+              }
+              if (attr) {
+                if (!isCurrent()) return;
+                const value = file ? [uploaded, ...values] : otherImages(values);
+                if (value.length) {
+                  await apiPost('/api/kb/attributes/save', {
+                    id: attr.id, node_id: id, property: attr.property, datatype: attr.datatype, value
+                  });
+                } else {
+                  await request('/api/kb/attributes/' + encodeURIComponent(attr.id), { method: 'DELETE' });
+                }
+                updated = (await request('/api/kb/node')).node;
+              }
+              if (!isCurrent()) return;
+              syncGraphImages(node, updated, !!attr);
+              if (!file && node.data('image') === current) throw new Error('图片仍由其他字段提供，请在知识编辑面板中修改');
+              window.kbGraphUI.error(file ? '已更新节点图片' : '已移除当前图片');
+            } catch (err) {
+              if (isCurrent()) window.kbGraphUI.error(err.message || '节点图片更新失败，请刷新后重试');
+            } finally {
+              imageUpdates.delete(key);
             }
           }
 
-
+          nodeImageUploadInput.addEventListener('change', () => {
+            const file = nodeImageUploadInput.files?.[0];
+            const target = currentContextNode;
+            currentContextNode = null;
+            nodeImageUploadInput.value = '';
+            if (file && target) changeGraphImage(target, file);
+          });
 
           (function initEntityHeaderImageDeleteBtn() {
             const eDelBtn = document.getElementById('entityDisplayImageDeleteBtn');
@@ -13203,181 +12613,6 @@
               if (addMsg) addMsg.textContent = '已删除当前图片，点击保存后同步到知识。';
             });
           })();
-
-          async function saveNodeImageAttribute(node, imageDataUrl) {
-            if (!node || !imageDataUrl) return;
-            const nodeId = node.id();
-            const existingAttr = await getNodeImageAttribute(nodeId);
-            if (!existingAttr) {
-              try {
-                await apiPost('/api/kb/nodes/update', { id: nodeId, images: imageDataUrl ? [imageDataUrl] : [] });
-                if (window.kbCy) {
-                  window.kbCy.batch(() => {
-                    node.data('image', imageDataUrl);
-                  });
-                  try { window.kbCy.style().update(); } catch (e) { }
-                  try { window.kbCy.elements().updateStyle(); } catch (e) { }
-                } else {
-                  node.data('image', imageDataUrl);
-                }
-                try { node.style('background-image', imageDataUrl); } catch (e) { }
-                try { node.updateStyle(); } catch (e) { }
-                try { node.trigger('data'); node.trigger('style'); } catch (e) { }
-                try {
-                  if (window.kbCy) {
-                    window.kbCy.nodes('[image]').forEach((n) => {
-                      try { n.updateStyle(); } catch (e) { }
-                    });
-                  }
-                } catch (e) { }
-                updateEntityHeaderImage(imageDataUrl);
-                syncNodeImageToEntityList(nodeId, imageDataUrl);
-                if (typeof window.loadAttributes === 'function') {
-                  await window.loadAttributes(nodeId);
-                }
-                if (typeof window.syncCyNodeImage === 'function') {
-                  window.syncCyNodeImage(nodeId);
-                }
-                if ((window.kbSelectedNodeId === nodeId || window.kbCurrentNodeId === nodeId) && typeof enterEditById === 'function') {
-                  await enterEditById(nodeId);
-                }
-                window.kbCy && window.kbCy.resize();
-              } catch (err) {
-                console.error('节点图像上传失败:', err);
-                alert('节点图像上传失败: ' + (err.message || err));
-              }
-              return;
-            }
-
-            const body = {
-              node_id: nodeId,
-              property: existingAttr.key || 'image',
-              datatype: 'commonsMedia',
-              value: imageDataUrl,
-            };
-            if (existingAttr.id) body.id = existingAttr.id;
-            try {
-              const saveUrl = new URL('/api/kb/attributes/save', window.location.origin);
-              if (typeof window.appendCurrentDbParam === 'function') {
-                const scoped = window.appendCurrentDbParam(saveUrl);
-                if (scoped instanceof URL) saveUrl.search = scoped.search;
-              }
-              const resp = await fetch(saveUrl.toString(), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-              });
-              if (!resp.ok) {
-                let detail = '';
-                try {
-                  const j = await resp.json();
-                  detail = j?.detail || j?.error || '';
-                } catch { }
-                throw new Error('HTTP ' + resp.status + (detail ? ': ' + detail : ''));
-              }
-              if (window.kbCy) {
-                window.kbCy.batch(() => {
-                  node.data('image', imageDataUrl);
-                });
-                try { window.kbCy.style().update(); } catch (e) { }
-                try { window.kbCy.elements().updateStyle(); } catch (e) { }
-              } else {
-                node.data('image', imageDataUrl);
-              }
-              try { node.style('background-image', imageDataUrl); } catch (e) { }
-              try { node.updateStyle(); } catch (e) { }
-              updateEntityHeaderImage(imageDataUrl);
-              syncNodeImageToEntityList(nodeId, imageDataUrl);
-              if (typeof window.loadAttributes === 'function') {
-                await window.loadAttributes(nodeId);
-              }
-              if (typeof window.syncCyNodeImage === 'function') {
-                window.syncCyNodeImage(nodeId);
-              }
-              if ((window.kbSelectedNodeId === nodeId || window.kbCurrentNodeId === nodeId) && typeof enterEditById === 'function') {
-                await enterEditById(nodeId);
-              }
-              window.kbCy && window.kbCy.resize();
-            } catch (err) {
-              console.error('节点图像上传失败:', err);
-              alert('节点图像上传失败: ' + (err.message || err));
-            }
-          }
-
-          async function clearNodeImage(node) {
-            if (!node) return;
-            const nodeId = node.id();
-            try {
-              const existingAttr = await getNodeImageAttribute(nodeId);
-              if (existingAttr && existingAttr.id) {
-                const deleteUrl = new URL(
-                  `/api/kb/attributes/${encodeURIComponent(existingAttr.id)}`,
-                  window.location.origin,
-                );
-                if (typeof window.appendCurrentDbParam === 'function') {
-                  const scoped = window.appendCurrentDbParam(deleteUrl);
-                  if (scoped instanceof URL) deleteUrl.search = scoped.search;
-                }
-                const resp = await fetch(deleteUrl.toString(), { method: 'DELETE' });
-                if (!resp.ok) {
-                  let detail = '';
-                  try {
-                    const j = await resp.json();
-                    detail = j?.detail || j?.error || '';
-                  } catch { }
-                  throw new Error('HTTP ' + resp.status + (detail ? ': ' + detail : ''));
-                }
-              } else {
-                await apiPost('/api/kb/nodes/update', { id: nodeId, images: [] });
-              }
-              if (window.kbCy) {
-                window.kbCy.batch(() => {
-                  node.data('image', '');
-                });
-                try { window.kbCy.style().update(); } catch (e) { }
-                try { window.kbCy.elements().updateStyle(); } catch (e) { }
-              } else {
-                node.data('image', '');
-              }
-              try { node.style('background-image', ''); } catch (e) { }
-              try { node.updateStyle(); } catch (e) { }
-              try { node.trigger('data'); node.trigger('style'); } catch (e) { }
-              try {
-                if (window.kbCy) {
-                  window.kbCy.nodes('[image]').forEach((n) => {
-                    try { n.updateStyle(); } catch (e) { }
-                  });
-                }
-              } catch (e) { }
-              updateEntityHeaderImage('');
-              syncNodeImageToEntityList(nodeId, '');
-              if (typeof window.loadAttributes === 'function') {
-                await window.loadAttributes(nodeId);
-              }
-              if (typeof window.syncCyNodeImage === 'function') {
-                window.syncCyNodeImage(nodeId);
-              }
-              if ((window.kbSelectedNodeId === nodeId || window.kbCurrentNodeId === nodeId) && typeof enterEditById === 'function') {
-                await enterEditById(nodeId);
-              }
-              window.kbCy && window.kbCy.resize();
-            } catch (err) {
-              console.error('清除节点图像失败:', err);
-              alert('节点图像清除失败: ' + (err.message || err));
-            }
-          }
-
-          nodeImageUploadInput.addEventListener('change', async () => {
-            const file = nodeImageUploadInput.files && nodeImageUploadInput.files[0];
-            if (!file || !currentContextNode) return;
-            try {
-              const imageUrl = await uploadNodeImageFile(file);
-              await saveNodeImageAttribute(currentContextNode, imageUrl);
-            } catch (err) {
-              console.error('节点图像上传失败:', err);
-              alert('节点图像上传失败: ' + (err?.message || err));
-            }
-          });
 
           const entityDisplayImageWrap = document.getElementById('entityDisplayImageWrap');
           if (entityDisplayImageWrap) {
@@ -13451,32 +12686,10 @@
             hideEdgeContextMenu();
           });
 
-          // click to edit node
-          window.kbCy.on("tap", "node", (evt) => {
+          window.kbCy.on("tap", "node", ({target}) => {
             hideNodeContextMenu();
             hideEdgeContextMenu();
-            const ele = evt.target;
-            const id = ele?.data("id");
-            if (!id) return;
-            try {
-              if (typeof setTableSelection === "function") {
-                setTableSelection(id, false, { skipDetailRefresh: true });
-              }
-            } catch (e) { }
-            try {
-              if (!window.kbGraphCanvases?.activeId) focusNode(id, { fit: false, duration: 180 });
-            } catch (e) { }
-            // default: normal node click flows to left panel edit
-            enterEditById(id);
-            // 记录选中节点id，供详情页切换时使用
-            window.kbSelectedNodeId = id;
-            try { persistLastKnowledgeNodeId(id); } catch (e) { }
-            // --- 新增：同步菜单路由上的节点id ---
-            try {
-              syncHashForView('vis', { nodeId: id, includeNode: true });
-            } catch (e) { }
-            // 单击即显示详情：必须在路由同步之后打开，路由变更触发的 popstate 会关闭内嵌详情
-            try { window.kbGraphDetails?.open(id); } catch (e) { }
+            window.kbGraphUI.pick(target);
           });
 
           window.kbCy.on('cxttap', 'node', (evt) => {
@@ -13493,7 +12706,7 @@
 
           // double click node to toggle outgoing relations
           window.kbCy.on("dbltap", "node", (evt) => {
-            if (window.kbGraphConnect?.isActive()) return;
+            if (window.kbGraphConnect?.isActive() || window.kbGraphUI.mode !== "pointer") return;
             const ele = evt.target;
             const id = ele?.data("id");
             if (!id) return;
@@ -13528,8 +12741,8 @@
           consumeGraphSnapshotAutoFocusSkip(initialSnapshotScopeId);
         try {
           window.kbCy.resize();
-          if (!shouldSkipAutoFocusAfterSnapshot) {
-            window.kbCy.fit();
+          if (!canvasId && !shouldSkipAutoFocusAfterSnapshot) {
+            window.kbGraphUI.fit();
           }
         } catch { }
 
@@ -13538,7 +12751,7 @@
             typeof getRouteStateFromHash === "function"
               ? getRouteStateFromHash()
               : { node: "" };
-          if ((window.kbViewMode || "table") === "vis" && route?.node) {
+          if (!canvasId && !full && (window.kbViewMode || "table") === "vis" && route?.node) {
             try {
               armRouteNodeCenterLock(route.node, {
                 reason: "load-graph-route",
@@ -13556,23 +12769,10 @@
             );
           }
         } catch {}
-        const counts = data.counts || {};
-
-        // Update vis panel elements
-        try {
-          const nodeCount = counts?.nodes ?? nodesRaw.length;
-          const edgeCount = counts?.edges ?? edgesRaw.length;
-          // Update bottom bar counts
-          const elCountAll = document.getElementById('cyCountAll');
-          if (elCountAll) elCountAll.textContent = `全部 (${nodeCount})`;
-          // Update status text in bottom bar
-          const elVisStatus = document.getElementById('visStatusText');
-          if (elVisStatus) elVisStatus.textContent = `节点 ${nodeCount} · 边 ${edgeCount}`;
-        } catch (e) { }
-
+        window.kbGraphUI.refresh(true);
         showGraphLoading(false);
         window.kbGraphCanvases?.bind();
-        if (canvasId) return;
+        if (canvasId || full) return;
 
         // If table mode active, render table with latest data
         if ((window.kbViewMode || "table") === "table") {
@@ -13707,9 +12907,10 @@
           }
         } catch { }
       } catch (e) {
+        if (stale()) return;
         showGraphLoading(false);
         console.error(e);
-        alert("加载失败: " + (e.message || e));
+        window.kbGraphUI.error("加载图谱失败，请重试");
       }
     }
 
@@ -13857,23 +13058,7 @@
           }
         });
       }
-      // 加载图谱（画布上方工具栏）
-      const cyBtnLoadSnippet = document.getElementById('cy_btnLoadSnippet');
-      if (cyBtnLoadSnippet) cyBtnLoadSnippet.addEventListener('click', () => { if (window.kbGraphCanvases) window.kbGraphCanvases.reload(); else loadGraph(); });
-
-      // Screenshot export
-      const cyBtnScreenshot = document.getElementById('cy_btnScreenshot');
-      if (cyBtnScreenshot) cyBtnScreenshot.addEventListener('click', () => {
-        if (!window.kbCy) return;
-        try {
-          const canvasCfg = getGraphStyleConfig();
-          const png = window.kbCy.png({ full: true, scale: 2, bg: canvasCfg.canvasColor || '#fff' });
-          const a = document.createElement('a');
-          a.href = png;
-          a.download = 'graph-export.png';
-          a.click();
-        } catch (e) { console.error('screenshot export failed', e); }
-      });
+      window.kbGraphUI.init();
 
       const cyBtnSaveSnapshot = document.getElementById('cy_btnSaveSnapshot');
       if (cyBtnSaveSnapshot) cyBtnSaveSnapshot.addEventListener('click', async () => {
@@ -13936,12 +13121,13 @@
       const cyBtnRunLayout = document.getElementById('cy_btnRunLayout');
       restoreSavedGraphLayoutSelection();
       function runSelectedLayout() {
-        if (!window.kbCy) return;
+        clearRouteNodeCenterLock();
         const name = cyLayoutSelect ? cyLayoutSelect.value : 'cose';
         persistGraphLayoutSelection(name);
+        if (!window.kbCy) return;
         const opts = getGraphLayoutOpts(name, { animate: true, randomize: false, fit: true });
         syncGraphLayoutAppearance(name);
-        window.kbCy.layout(opts).run();
+        window.kbGraphUI.layout(opts);
       }
       if (cyBtnRunLayout) cyBtnRunLayout.addEventListener('click', runSelectedLayout);
       if (cyLayoutSelect) cyLayoutSelect.addEventListener('change', runSelectedLayout);
@@ -13973,7 +13159,9 @@
         const shouldOpen = typeof forceOpen === 'boolean'
           ? forceOpen
           : cyStyleConfigPanel.style.display === 'none';
+        if (shouldOpen) window.kbGraphUI.close();
         cyStyleConfigPanel.style.display = shouldOpen ? 'block' : 'none';
+        cyBtnStyleConfig.setAttribute('aria-expanded', String(shouldOpen));
       }
 
       function syncNodeOntologyOptions() {
@@ -14094,106 +13282,6 @@
         toggleStyleConfigPanel(false);
       });
 
-      // Legend toggle
-      const cyBtnLegendLeft = document.getElementById('cy_btnLegend');
-      if (cyBtnLegendLeft) cyBtnLegendLeft.addEventListener('click', () => {
-        const el = document.getElementById('cyLegend');
-        if (!el) return;
-        const show = el.style.display === 'none' || !el.style.display;
-        el.style.display = show ? 'block' : 'none';
-        cyBtnLegendLeft.classList.toggle('active', show);
-      });
-
-      // Filter button placeholder
-      const cyBtnFilter = document.getElementById('cy_btnFilter');
-      if (cyBtnFilter) cyBtnFilter.addEventListener('click', () => {
-        if (visSearchInput) visSearchInput.focus();
-      });
-
-      // Settings button – opens search/filter
-      const cyBtnSettings = document.getElementById('cy_btnSettings');
-      if (cyBtnSettings) cyBtnSettings.addEventListener('click', () => {
-        if (visSearchInput) { visSearchInput.focus(); visSearchInput.select(); }
-      });
-
-      // --- Interaction mode: Pointer / Box-select / Comment ---
-      let visInteractionMode = 'pointer'; // 'pointer' | 'select' | 'comment'
-      const cyBtnPointer = document.getElementById('cy_btnPointer');
-      const cyBtnSelectTool = document.getElementById('cy_btnSelect');
-      const cyBtnComment = document.getElementById('cy_btnComment');
-      const leftToolBtns = [cyBtnPointer, cyBtnSelectTool, cyBtnComment].filter(Boolean);
-
-      function setVisInteractionMode(mode) {
-        visInteractionMode = mode;
-        leftToolBtns.forEach(b => b.classList.remove('active'));
-        if (mode === 'pointer' && cyBtnPointer) cyBtnPointer.classList.add('active');
-        if (mode === 'select' && cyBtnSelectTool) cyBtnSelectTool.classList.add('active');
-        if (mode === 'comment' && cyBtnComment) cyBtnComment.classList.add('active');
-        if (!window.kbCy) return;
-        if (mode === 'select') {
-          // Enable box selection: disable panning so drag = box select
-          window.kbCy.userPanningEnabled(false);
-          window.kbCy.boxSelectionEnabled(true);
-          window.kbCy.autoungrabify(true);
-        } else {
-          // Default pointer mode: normal panning and node dragging
-          window.kbCy.userPanningEnabled(true);
-          window.kbCy.boxSelectionEnabled(false);
-          window.kbCy.autoungrabify(false);
-        }
-      }
-      if (cyBtnPointer) cyBtnPointer.addEventListener('click', () => setVisInteractionMode('pointer'));
-      if (cyBtnSelectTool) cyBtnSelectTool.addEventListener('click', () => setVisInteractionMode('select'));
-      if (cyBtnComment) cyBtnComment.addEventListener('click', () => {
-        setVisInteractionMode('comment');
-        // In comment mode, click on a node to prompt for annotation
-        if (!window.kbCy) return;
-        // Remove previous one-time listener if any
-        window.kbCy.off('tap.comment');
-        window.kbCy.on('tap.comment', 'node', (evt) => {
-          if (visInteractionMode !== 'comment') return;
-          const node = evt.target;
-          const currentLabel = node.data('label') || node.data('name') || '';
-          const note = window.prompt(`为节点 "${currentLabel}" 添加标注：`, node.data('_comment') || '');
-          if (note === null) return;
-          node.data('_comment', note);
-          // Show a scratch label if note is set
-          if (note) {
-            node.style('label', currentLabel + '\n📝 ' + note);
-          } else {
-            node.style('label', currentLabel);
-          }
-        });
-      });
-
-      // Selected count updates
-      function updateSelectedCount() {
-        const el = document.getElementById('cyCountSelected');
-        if (!el || !window.kbCy) return;
-        const count = window.kbCy.$(':selected').length;
-        el.textContent = `选中 (${count})`;
-      }
-      // Listen to selection changes
-      const attachSelectionListeners = () => {
-        if (!window.kbCy) return;
-        window.kbCy.on('select unselect', updateSelectedCount);
-      };
-      // Attach after cy initialization
-      const cyCheckInterval = setInterval(() => {
-        if (window.kbCy) { attachSelectionListeners(); clearInterval(cyCheckInterval); }
-      }, 500);
-
-      // Fullscreen toggle
-      const cyBtnFullscreen = document.getElementById('cy_btnFullscreen');
-      if (cyBtnFullscreen) cyBtnFullscreen.addEventListener('click', () => {
-        const panel = document.getElementById('cywrap');
-        if (!panel) return;
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => { });
-        } else {
-          panel.requestFullscreen().catch(() => { });
-        }
-      });
     })();
     // Initialize view based on hash or query parameter
     (function initView() {
@@ -17410,7 +16498,7 @@
         if (routeId) {
           window.kbActiveVisNodeId = routeId;
           const currentMode = window.kbViewMode || "table";
-          if (["table", "vis", "detail"].includes(currentMode)) {
+          if (!(currentMode === "vis" && options.preserveGraphRoute) && ["table", "vis", "detail"].includes(currentMode)) {
             syncHashForView(currentMode, {
               nodeId: routeId,
               includeNode: true,
@@ -17831,7 +16919,7 @@
   <link rel="stylesheet" href="/assets/styles/knowledge-portrait.css?v=20260928-1" />
   <script type="module" src="/assets/scripts/knowledge-roam.js?v=20260929-metro-train"></script>
   <script src="/assets/scripts/app-shared.js"></script>
-  <script src="/assets/scripts/graph-canvases.js?v=20261012-relation-edit"></script>
+  <script src="/assets/scripts/graph-canvases.js?v=20261217-1"></script>
   <script>
       window.kbOntologyTreeModuleReady = import("/assets/generated/ontology-tree.js?v=20261005-class-scroll");
   </script>
@@ -17954,9 +17042,23 @@
         btnRight.setAttribute('aria-label', btnRight.title);
       };
 
+      // Temporarily reveal the editor without changing the saved sidebar preference.
+      let revealGraphEditor = false;
+      window.kbSetGraphEditorOpen = open => {
+        if (open && split.classList.contains('hide-left')) {
+          revealGraphEditor = true;
+          split.classList.remove('hide-left');
+        } else if (!open && revealGraphEditor) {
+          revealGraphEditor = false;
+          split.classList.add('hide-left');
+        }
+        refreshToggleState();
+      };
+
       const applyPanelState = (state) => {
         if (!state || typeof state !== 'object') return;
-        split.classList.toggle('hide-left', !!state.hideLeft);
+        revealGraphEditor = !!state.hideLeft && document.body.classList.contains('gw-editing');
+        split.classList.toggle('hide-left', !!state.hideLeft && !revealGraphEditor);
         split.classList.toggle('hide-right', !!state.hideRight);
         document.documentElement.removeAttribute('data-kb-editor-left');
         document.documentElement.removeAttribute('data-kb-editor-right');
@@ -17973,7 +17075,7 @@
 
       const persistPanelState = async () => {
         const panelState = {
-          hideLeft: split.classList.contains('hide-left'),
+          hideLeft: revealGraphEditor || split.classList.contains('hide-left'),
           hideRight: split.classList.contains('hide-right'),
         };
         savePanelStateToLocal(panelState);
@@ -18022,6 +17124,7 @@
       };
 
       btnLeft.addEventListener('click', () => {
+        revealGraphEditor = false;
         split.classList.toggle('hide-left');
         refreshToggleState();
         persistPanelState();

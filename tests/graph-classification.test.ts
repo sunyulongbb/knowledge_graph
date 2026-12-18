@@ -4,7 +4,7 @@ const source=readFileSync(new URL('../public/assets/scripts/graph-classification
 function setup() {
   const events:any[]=[],writes:any[]=[],reads:any[]=[];
   const location={search:'?db=app1',origin:'http://lan'};
-  const window:any={kbViewMode:'vis',dispatchEvent:(event:any)=>events.push(event.detail),
+  const window:any={getCurrentDbParam:()=>new URLSearchParams(location.search).get('db'),kbViewMode:'vis',dispatchEvent:(event:any)=>events.push(event.detail),
     setEntityClass:async(...args:any[])=>writes.push(['add',...args]),clearEntityClass:async(...args:any[])=>writes.push(['remove',...args])};
   new Function('window','document','location','fetch','CustomEvent',source)(window,{getElementById:()=>null},location,(url:URL)=>new Promise(resolve=>reads.push({url,resolve})),class {detail:any;constructor(_:string,options:any){this.detail=options.detail;}});
   const resolve=(index:number,ids:string[],ok=true)=>reads[index].resolve({ok,status:ok?200:403,json:async()=>({items:ids.map(id=>({id})),error:ok?'':'拒绝访问'})});

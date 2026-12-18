@@ -12,7 +12,7 @@ if (!chrome) throw new Error('Set CHROME_PATH to an installed Chromium browser')
 const profile = await mkdtemp(join(tmpdir(),'relation-browser-'));
 let browser, socket;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function until(fn, timeout=15000) { const start=Date.now(); while(Date.now()-start<timeout) { const value=await fn(); if(value) return value; await sleep(80); } throw new Error('Timed out waiting for browser state'); }
+async function until(fn, timeout=15000) { const start=Date.now(); let lastError; while(Date.now()-start<timeout) { try { const value=await fn(); if(value) return value; } catch (error) { lastError=error; } await sleep(80); } throw lastError || new Error('Timed out waiting for browser state'); }
 try {
   const base=process.env.RELATION_SMOKE_URL || 'http://127.0.0.1:8080';
   browser=spawn(chrome,['--headless=new','--no-sandbox','--no-first-run','--no-default-browser-check','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1500,1000','about:blank'],{windowsHide:true,stdio:'ignore'});
