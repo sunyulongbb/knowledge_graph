@@ -22,7 +22,7 @@ test('initial Feed render and appended results both use rich media cards', () =>
   expect(render).not.toContain("nodes.map(homeWaterfallCard).join(");
   expect(source).toContain('incoming.map(feedMediaCard)');
   const page = readFileSync('public/index.html', 'utf8');
-  expect(page).toContain('application-pages.js?v=20261210-loading-fix');
+  expect(page).toMatch(/application-pages\.js\?v=[^"]+/);
 });
 
 test('feed accepts mixed JSON media and removes duplicates and unsafe URLs', () => {
@@ -32,16 +32,53 @@ test('feed accepts mixed JSON media and removes duplicates and unsafe URLs', () 
 });
 
 test('carousel wraps in both directions and pauses the departing video', () => {
-  const moveSource = source.slice(source.indexOf('  function moveFeedSlide('), source.indexOf("  byId('appHomeContent').addEventListener('click', event => {", source.indexOf('  function moveFeedSlide(')));
+  const moveSource = source.slice(source.indexOf('  function currentFeedSlide('), source.indexOf("  byId('appHomeContent').addEventListener('scroll'", source.indexOf('  function moveFeedSlide(')));
   const move = new Function(moveSource + ';return moveFeedSlide;')();
   let paused = 0;
-  const slides = [false, true, true].map(hidden => ({ hidden, querySelectorAll: () => [{ pause: () => paused++ }] }));
-  const count = { textContent: '' };
-  const carousel = { querySelectorAll: () => slides, querySelector: () => count };
+  const children = [0, 1, 2].map(i => ({ offsetLeft: 10 + 240 * i, querySelector: () => ({pause: () => paused++}) }));
+  const track = {
+    firstElementChild: {...children[0], nextElementSibling: children[1]},
+    children, childElementCount: children.length, scrollLeft: 0,
+    scrollTo({left}: {left: number}) { this.scrollLeft = left; }
+  };
+  const carousel = { querySelector: () => track };
   move(carousel, -1);
-  expect(slides.map(slide => slide.hidden)).toEqual([true, true, false]);
-  expect(count.textContent).toBe('3 / 3');
+  expect(track.scrollLeft).toBe(480);
   move(carousel, 1);
-  expect(slides.map(slide => slide.hidden)).toEqual([false, true, true]);
+  expect(track.scrollLeft).toBe(0);
   expect(paused).toBe(2);
+});
+
+test('feed renders adjacent previews and only shows controls for multiple items', () => {
+  const card = source.slice(source.indexOf('  function feedMediaCard('), source.indexOf('  function feedPublisherAvatar('));
+  const render = new Function('feedMediaItems', 'firstCover', 'escape', 'renderFeedKnowledge', card + ';return feedMediaCard;')(
+    media, () => '', String, (_: unknown, html: string) => html);
+  expect(render({images:['/a.jpg']})).not.toContain('feed-controls');
+  const html = render({images:['/a.jpg','/b.jpg']});
+  expect(html).toContain('feed-controls');
+  expect(html.match(/class="feed-zoom"/g)).toHaveLength(2);
+  expect(html).not.toContain(' hidden');
+});
+
+test('feed recommends distinct authors and ranks topics by post count', () => {
+  const tags = source.slice(source.indexOf('  function knowledgeTags('), source.indexOf('  window.renderKnowledgeTags'));
+  const helper = source.slice(source.indexOf('  function feedCommunity('), source.indexOf('  function setupFeedRails('));
+  const community = new Function(tags + helper + ';return feedCommunity;')();
+  const result = community([
+    {publisher:{id:1,username:'self'}, tags:'["A","A","B"]'},
+    {publisher:{id:2,username:'known'}, tags:[{name:'B'}]},
+    {publisher:{id:3,username:'author'}},
+  ], [{id:2,following:true},{id:4,username:'other'}],1);
+  expect(result.topics).toEqual(['B','A']);
+  expect(result.people.map((u:any)=>u.id)).toEqual([3,4]);
+});
+
+test('reading rail skips inaccessible records and preserves history order across projects', () => {
+  const block = source.slice(source.indexOf('  function feedReadingList('), source.indexOf('  async function renderFeedReading('));
+  const list = new Function(block + ';return feedReadingList;')();
+  const rows = Array.from({length:8}, (_, i) => ({id:i+1, project_slug:i%2?'other':'app'}));
+  expect(list([{id:null}, ...rows], [])).toEqual({recent:true, items:rows.slice(0,6)});
+  const nodes = [{id:'a',viewCount:1},{id:'b',viewCount:12},{id:'c',viewCount:0}];
+  expect(list([], nodes)).toEqual({recent:false,items:[nodes[1],nodes[0]]});
+  expect(nodes[0].id).toBe('a');
 });

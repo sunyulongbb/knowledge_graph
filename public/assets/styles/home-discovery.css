@@ -382,3 +382,55 @@ html body #applicationHomePanel .home-settings-menu .home-workspace-chevron{disp
 .knowledge-pinned-track.is-dragging{scroll-snap-type:none;scroll-behavior:auto}
 
 .knowledge-pinned-strip{padding-right:0}
+
+#mobileHomeTabs, #mobileMenuShade { display:none; }
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  body.home-discovery-active #applicationHomePanel {
+    --tab-height:calc(58px + env(safe-area-inset-bottom,0px));
+    grid-template-columns:0 minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) var(--tab-height);
+    max-height:100dvh;
+    position:relative;
+  }
+  #applicationHomePanel > .home-discovery-main { grid-area:1 / 2; }
+  #mobileHomeTabs {
+    display:grid;
+    grid-area:2 / 1 / 3 / -1;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background:var(--surface-0);
+    border-top:1px solid var(--border);
+    z-index:1002;
+  }
+  #mobileHomeTabs button {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:0; padding:0; gap:5px; color:var(--muted); background:none;
+    font:500 12px/1.2 system-ui; cursor:pointer; touch-action:manipulation;
+  }
+  #mobileHomeTabs svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #mobileHomeTabs button:is([aria-current="page"],[aria-expanded="true"],:active) { color:var(--accent); }
+  #applicationHomePanel #homeDiscoverySidebar { display:none; }
+  #applicationHomePanel #homeDiscoverySidebar.mobile-open {
+    display:flex; position:absolute; inset:auto 0 var(--tab-height);
+    max-height:calc(100% - var(--tab-height) - 8px); padding:14px 16px;
+    z-index:1001; border:0; border-radius:18px 18px 0 0;
+    box-shadow:0 -8px 30px #0002; overscroll-behavior:contain;
+  }
+  #mobileMenuShade:not([hidden]) {
+    display:block; position:absolute; inset:0 0 var(--tab-height); z-index:1000;
+    width:100%; height:auto; background:#0005; border:0;
+  }
+  #homeDiscoverySidebar .home-discovery-nav :is([data-home-feed],[data-home-action="shorts"],[data-home-action="app_explore"]) { display:none; }
+  #homeDiscoverySidebar .home-discovery-footer { order:-1; padding:0 0 8px; margin:0; }
+  #homeDiscoverySidebar .home-discovery-sidebar-head { margin:0; }
+  #homeDiscoverySidebar .home-discovery-sidebar-head .home-discovery-brand { padding:0!important; }
+  #homeDiscoverySidebar :is(button,.home-settings-toggle) { justify-content:flex-start; gap:12px; min-height:44px; padding:8px 12px; }
+  #homeDiscoverySidebar :is(button,.home-settings-toggle) > span:not(.home-discovery-mark) { display:block; }
+  #homeDiscoverySidebar #homeDiscoveryLogin { justify-content:center; }
+  #homeDiscoverySidebar .home-settings[open] .home-settings-menu { position:static; width:auto!important; max-height:none; box-shadow:none; }
+}
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+  #homeDiscoverySidebar.mobile-open .home-discovery-sidebar-head { display:none; }
+  #homeDiscoverySidebar.mobile-open .home-discovery-footer { border-bottom:1px solid var(--border); margin-bottom:8px; }
+}
+#homeDiscoverySidebar:not(.mobile-open) #mobileSwitchApp { display:none; }

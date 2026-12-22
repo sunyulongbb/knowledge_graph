@@ -33,7 +33,7 @@
     homeBusy = false,
     homeError = "";
   const homePageSize = 24;
-  let homeRecommendationSeed = crypto.randomUUID();
+  let homeRecommendationSeed = newRecommendationSeed();
   let homeFeedExhausted = false;
   let homeFeed = readHomeFeed();
   let homeQuery = "", homeMetadataVersion = 0;
@@ -54,6 +54,11 @@
         ? "modified_desc"
         : "richness";
   }
+  // LAN HTTP pages may lack randomUUID. This seed only shuffles recommendations.
+  function newRecommendationSeed() {
+    return window.crypto?.randomUUID?.() ?? Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  }
+
   function homeRequestSize() {
     return homeFeed === "popular" ? 30 : homeFeed === "news" ? 200 : homePageSize;
   }
@@ -274,6 +279,19 @@
     return url.href;
   }
   function knowledgeCardTags(node) {
+    const tags = knowledgeTags(node);
+    if (!tags.length) return "";
+    return `<div class="knowledge-card-tags">${tags
+      .slice(0, 3)
+      .map(
+        (tag) =>
+          `<button type="button" data-knowledge-tag="${escape(tag)}" title="${escape(tag)}">#${escape(tag)}</button>`,
+      )
+      .join(
+        "",
+      )}${tags.length > 3 ? `<span title="${escape(tags.slice(3).join(" / "))}">+${tags.length - 3}</span>` : ""}</div>`;
+  }
+  function knowledgeTags(node) {
     let tags = node.tags || [];
     if (typeof tags === "string") {
       try {
@@ -282,7 +300,7 @@
         tags = tags.split(",");
       }
     }
-    if (!Array.isArray(tags)) return "";
+    if (!Array.isArray(tags)) return [];
     tags = [
       ...new Set(
         tags
@@ -294,16 +312,7 @@
           .filter(Boolean),
       ),
     ];
-    if (!tags.length) return "";
-    return `<div class="knowledge-card-tags">${tags
-      .slice(0, 3)
-      .map(
-        (tag) =>
-          `<button type="button" data-knowledge-tag="${escape(tag)}" title="${escape(tag)}">#${escape(tag)}</button>`,
-      )
-      .join(
-        "",
-      )}${tags.length > 3 ? `<span title="${escape(tags.slice(3).join(" / "))}">+${tags.length - 3}</span>` : ""}</div>`;
+    return tags;
   }
   window.renderKnowledgeTags = knowledgeCardTags;
   function card(node) {
@@ -672,7 +681,7 @@
     const id = node.id || node._id || '';
     const title = node.name || node.label || node.title || '未命名知识';
     const poster = firstCover(node);
-    const media = items.length ? `<div class="feed-carousel" role="region" aria-label="${escape(title)}的媒体" tabindex="0"><div class="feed-carousel-track">${items.map((item, index) => `<div class="feed-carousel-slide" role="group" aria-label="${index + 1} / ${items.length}" ${index ? 'hidden' : ''}>${item.kind === 'video' ? `<video src="${escape(item.url)}" ${poster ? `poster="${escape(poster)}"` : ''} controls playsinline preload="${index ? 'none' : 'metadata'}"></video>` : `<img src="${escape(item.url)}" alt="${escape(title)} · ${index + 1}" loading="lazy" decoding="async">`}</div>`).join('')}</div>${items.length > 1 ? `<button type="button" class="feed-carousel-prev" data-feed-slide="-1" aria-label="上一项媒体"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="feed-carousel-next" data-feed-slide="1" aria-label="下一项媒体"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="feed-carousel-count" aria-live="polite">1 / ${items.length}</span>` : ''}</div>` : "";
+    const media = items.length ? `<div class="feed-carousel" role="region" aria-label="${escape(title)}的媒体" ${items.length > 1 ? 'tabindex="0"' : ""}><div class="feed-carousel-track">${items.map((item, index) => `<div class="feed-carousel-slide" role="group" aria-label="${index + 1} / ${items.length}">${item.kind === 'video' ? `<video src="${escape(item.url)}" ${poster ? `poster="${escape(poster)}"` : ''} controls playsinline preload="${index ? 'none' : 'metadata'}"></video>` : `<button type="button" class="feed-zoom" aria-label="放大查看 ${escape(title)} · ${index + 1}"><img src="${escape(item.url)}" alt="${escape(title)} · ${index + 1}" loading="lazy" decoding="async"></button>`}</div>`).join('')}</div>${items.length > 1 ? `<div class="feed-controls"><button type="button" class="feed-carousel-prev" data-feed-slide="-1" aria-label="上一项媒体"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button><button type="button" class="feed-carousel-next" data-feed-slide="1" aria-label="下一项媒体"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button><span class="feed-carousel-count" aria-live="polite">1 / ${items.length}</span></div>` : ''}</div>` : "";
     return renderFeedKnowledge(node, media);
   }
   function feedPublisherAvatar(publisher, author) {
@@ -685,6 +694,159 @@
   byId('appHomeContent').addEventListener('error', event => {
     if (event.target.matches?.('img[data-feed-avatar]')) event.target.remove();
   }, true);
+  let disposeFeedRails;
+  function feedReadingList(records, nodes) {
+    const recent = records.filter(item => item.id != null && item.project_slug).slice(0, 6);
+    if (recent.length) return { recent: true, items: recent };
+    const items = nodes.filter(node => (node.id || node._id) && Number(node.viewCount) > 0)
+      .sort((a, b) => Number(b.viewCount) - Number(a.viewCount)).slice(0, 6);
+    return { recent: false, items };
+  }
+
+  async function renderFeedReading(host, nodes) {
+    const account = window.authUser?.id;
+    const data = account ? await api('/api/account/profile', { section: 'history', page: 1 }).catch(() => null) : null;
+    if (!host.isConnected || account !== window.authUser?.id) return;
+    const {recent, items} = feedReadingList(data?.items || [], nodes);
+    const title = recent ? '最近浏览' : '本页热读';
+    if (!items.length) {
+      host.innerHTML = '<h3>最近浏览</h3><small>查看知识后，可在这里继续阅读。</small>';
+      if (!account) host.innerHTML = '<h3>最近浏览</h3><button type="button" data-feed-signin>登录后查看浏览记录</button>';
+      if (account && !data) host.innerHTML = '<h3>最近浏览</h3><button type="button" data-feed-retry>重新加载浏览记录</button>';
+      return;
+    }
+    host.innerHTML = `<h3>${title}</h3><nav aria-label="${title}">${items.map(item => {
+      const url = new URL(nodeUrl(item));
+      if (recent) url.searchParams.set('db', item.project_slug);
+      const name = item.name || item.label || item.title || '未命名知识';
+      const note = recent ? item.project_title || item.project_slug : Number(item.viewCount).toLocaleString('zh-CN') + ' 次浏览';
+      return `<a href="${escape(url.href)}" title="${escape(name)}"><span>${escape(name)}</span><small>${escape(note)}</small></a>`;
+    }).join('')}</nav>`;
+  }
+
+  function feedCommunity(nodes, users, self) {
+    const people = new Map(), topics = new Map();
+    for (const node of nodes) {
+      const id = Number(node.publisher?.id || node.publisher_user_id);
+      if (id > 0 && id !== Number(self)) {
+        const entry = people.get(id) || { ...node.publisher, id, count:0 };
+        entry.count++;
+        people.set(id, entry);
+      }
+      for (const tag of knowledgeTags(node)) topics.set(tag, (topics.get(tag) || 0) + 1);
+    }
+    for (const user of users) {
+      const id = Number(user.id);
+      if (id > 0 && id !== Number(self)) people.set(id, {...people.get(id), ...user, id});
+    }
+    return {
+      people: [...people.values()].filter(u => !u.following && (u.displayName || u.username))
+        .sort((a,b) => (b.count || 0) - (a.count || 0) || Number(!!b.followsYou) - Number(!!a.followsYou)),
+      topics: [...topics].sort((a,b) => b[1] - a[1]).map(([tag]) => tag),
+    };
+  }
+
+  function setupFeedRails(layout, nodes) {
+    disposeFeedRails?.();
+    const reading = layout.querySelector('.feed-reading');
+    reading.onclick = event => {
+      if (event.target.closest('[data-feed-signin]')) byId('homeDiscoveryLogin')?.click();
+      if (event.target.closest('[data-feed-retry]')) void renderFeedReading(reading, nodes);
+    };
+    const readingObserver = new ResizeObserver(() => {
+      if (!reading.offsetWidth) return;
+      readingObserver.disconnect();
+      void renderFeedReading(reading, nodes);
+    });
+    readingObserver.observe(reading);
+    const rail = layout.querySelector('.feed-context');
+    let disposed = false;
+    async function populate() {
+      const [social, tags] = await Promise.all([
+        window.authUser ? api('/api/social/users').catch(() => null) : null,
+        nodes.some(node => knowledgeTags(node).length) ? null : api('/api/kb/tags').catch(() => null),
+      ]);
+      if (disposed) return;
+      const {people, topics} = feedCommunity(nodes, social?.items || [], window.authUser?.id);
+      if (!topics.length && Array.isArray(tags?.tags)) topics.push(...tags.tags.filter(t => typeof t === 'string'));
+      const profiles = rail.querySelector('.feed-people');
+      const more = rail.querySelector('[data-next-people]');
+      let start = 0;
+      function showPeople() {
+        more.hidden = people.length <= 3;
+        profiles.innerHTML = people.slice(start, start + 3).map(user => {
+          const name = user.displayName || user.username;
+          const note = user.followsYou ? '关注了你' : user.count ? `发布了 ${user.count} 条相关动态` : '@' + user.username;
+          return `<div><button type="button" data-user-profile="${user.id}"><span class="feed-author-avatar">${feedPublisherAvatar(user,name)}</span><span><strong>${escape(name)}</strong><small>${escape(note)}</small></span></button><button type="button" data-follow-user="${user.id}" data-following="false">关注</button></div>`;
+        }).join('') || '<small>暂无可推荐的用户</small>';
+      }
+      more.onclick = () => {
+        for (const btn of profiles.querySelectorAll('[data-following="true"]')) {
+          const index = people.findIndex(user => user.id === Number(btn.dataset.followUser));
+          if (index >= 0) people.splice(index, 1);
+        }
+        start = start + 3 >= people.length ? 0 : start + 3;
+        showPeople();
+      };
+      showPeople();
+      rail.querySelector('.feed-topics').innerHTML = topics.slice(0,6).map(tag =>
+        `<button type="button" data-knowledge-tag="${escape(tag)}"><span>#</span>${escape(tag)}</button>`
+      ).join('') || '<small>暂无话题</small>';
+    }
+    const observer = new ResizeObserver(() => {
+      if (!rail.offsetWidth) return;
+      observer.disconnect();
+      void populate();
+    });
+    observer.observe(rail);
+    disposeFeedRails = () => { disposed = true; readingObserver.disconnect(); observer.disconnect(); };
+  }
+
+  document.addEventListener("toggle", event => {
+    const panel = event.target;
+    if (!panel.matches?.("details[data-feed-graph]") || !panel.open) return;
+    loadFeedGraph(panel);
+  }, true);
+
+  const graphRequests = new WeakMap();
+  function loadFeedGraph(panel) {
+    if (!graphRequests.has(panel)) graphRequests.set(panel, renderFeedGraph(panel));
+    return graphRequests.get(panel);
+  }
+  async function renderFeedGraph(panel) {
+    panel.dataset.loaded = "pending";
+    const output = panel.querySelector(".feed-branches");
+    output.textContent = "正在加载关联…";
+    try {
+      const data = await api("/api/kb/node", { id: panel.dataset.feedGraph });
+      const rows = new Map();
+      function add(node, arrow, label = "关联") {
+        const id = node?.id || node?._id;
+        if (!id) return;
+        const name = node.name || node.label || node.title || id;
+        rows.set(JSON.stringify([id, arrow, label]),
+          `<a href="${escape(nodeUrl(node))}"><span title="${arrow === "←" ? "指向当前知识" : arrow === "→" ? "从当前知识出发" : "关联"}">${arrow} ${escape(label)}</span><strong>${escape(name)}</strong></a>`);
+      }
+      if (data.relationInsights?.direct?.length) {
+        for (const item of data.relationInsights.direct) {
+          for (const relation of item.relations) {
+            add(item.node, relation.direction === "incoming" ? "←" : "→", relation.propertyName);
+          }
+        }
+      } else {
+        for (const item of data.neighbors || []) {
+          add(item.node || item, item.edge ? "→" : "·", item.edge?.label || item.edge?.propertyName);
+        }
+        for (const item of data.incomingRelations || []) add(item.source, "←", item.propertyName);
+      }
+      output.innerHTML = [...rows.values()].join("") || "暂无直接关联";
+      panel.dataset.loaded = "done";
+    } catch {
+      graphRequests.delete(panel);
+      output.textContent = "加载失败，请收起后重新展开重试";
+    }
+  }
+
   function renderFeedKnowledge(node, media) {
     const id = node.id || node._id || '';
     const title = node.name || node.label || node.title || '未命名知识';
@@ -696,7 +858,7 @@
     const sources = imageCandidates([node.source_url, node.sourceUrl, node.url, node.website]).filter(url => { try { return ["http:", "https:"].includes(new URL(url).protocol); } catch { return false; } });
     const source = sources[0];
     const aliases = Array.isArray(node.aliases) ? node.aliases.filter(value => typeof value === 'string').slice(0, 4) : [];
-    return `<article class="for-you-card feed-knowledge-card"><header class="feed-knowledge-header"><button type="button" class="feed-author-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><div><strong data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</strong>${node.publisher?.id && Number(node.publisher.id) !== Number(window.authUser?.id) ? `<button type="button" class="feed-publisher-follow" data-follow-user="${Number(node.publisher.id)}">\u5173\u6ce8</button>` : ''}${date ? `<time datetime="${escape(date)}">${node.updated_at ? '更新于' : '发布于'} ${escape(shortDate(date))}</time>` : ''}</div><a class="feed-knowledge-permalink" href="${escape(nodeUrl(node))}" aria-label="打开知识详情"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></header><div class="feed-knowledge-body"><button type="button" class="for-you-card-title" data-home-node-id="${escape(id)}">${escape(title)}</button>${aliases.length ? `<p class="feed-knowledge-aliases">${aliases.map(escape).join(' · ')}</p>` : ''}${description ? `<div class="feed-knowledge-description"><p>${escape(description.slice(0, 280))}</p>${description.length > 280 ? `<details><summary>显示更多</summary><p>${escape(description.slice(280))}</p></details>` : ''}</div>` : ''}${media}${source ? `<a class="feed-source-card" href="${escape(source)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span><small>${escape(new URL(source).hostname)}</small><strong>${escape(source)}</strong></span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ''}${knowledgeCardTags(node)}<footer class="feed-knowledge-footer"><button type="button" data-home-node-id="${escape(id)}" aria-label="????" title="??"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>${safeCount(node.viewCount)}</span></button><button type="button" data-home-node-id="${escape(id)}" aria-label="????" title="??"><i class="fa-regular fa-comment" aria-hidden="true"></i><span>${safeCount(stats.comments)}</span></button><button type="button" data-feed-like="${escape(id)}" aria-label="??" aria-pressed="false" title="??"><i class="fa-regular fa-heart" aria-hidden="true"></i><span>${safeCount(stats.likes)}</span></button><button type="button" data-feed-share="${escape(id)}" aria-label="??" title="??"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span>\u5206\u4eab</span></button></footer></div></article>`;
+    return `<article class="for-you-card feed-knowledge-card"><header class="feed-knowledge-header"><button type="button" class="feed-author-avatar" data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}" aria-label="${escape(author)}">${feedPublisherAvatar(node.publisher, author)}</button><div><strong data-user-profile="${Number(node.publisher?.id || node.publisher_user_id || 0)}">${escape(author || '\u53d1\u5e03\u8005\u672a\u8bb0\u5f55')}</strong>${node.publisher?.id && Number(node.publisher.id) !== Number(window.authUser?.id) ? `<button type="button" class="feed-publisher-follow" data-follow-user="${Number(node.publisher.id)}">\u5173\u6ce8</button>` : ''}${date ? `<time datetime="${escape(date)}">${node.updated_at ? '更新于' : '发布于'} ${escape(shortDate(date))}</time>` : ''}</div><a class="feed-knowledge-permalink" href="${escape(nodeUrl(node))}" aria-label="打开知识详情"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></header><div class="feed-knowledge-body"><button type="button" class="for-you-card-title" data-home-node-id="${escape(id)}">${escape(title)}</button>${aliases.length ? `<p class="feed-knowledge-aliases">${aliases.map(escape).join(' · ')}</p>` : ''}${description ? `<div class="feed-knowledge-description"><p>${escape(description.slice(0, 280))}</p>${description.length > 280 ? `<details><summary>显示更多</summary><p>${escape(description.slice(280))}</p></details>` : ''}</div>` : ''}${media}${source ? `<a class="feed-source-card" href="${escape(source)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link" aria-hidden="true"></i><span title="${escape(source)}">${escape(new URL(source).hostname)}</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ''}${knowledgeCardTags(node)}<footer class="feed-knowledge-footer"><button type="button" data-home-node-id="${escape(id)}" aria-label="浏览详情" title="浏览详情"><i class="fa-regular fa-eye" aria-hidden="true"></i><span>${safeCount(node.viewCount)}</span></button><button type="button" data-home-node-id="${escape(id)}" aria-label="查看评论" title="查看评论"><i class="fa-regular fa-comment" aria-hidden="true"></i><span>${safeCount(stats.comments)}</span></button><button type="button" data-feed-like="${escape(id)}" aria-label="点赞" aria-pressed="false" title="点赞"><i class="fa-regular fa-heart" aria-hidden="true"></i><span>${safeCount(stats.likes)}</span></button><button type="button" data-feed-share="${escape(id)}" aria-label="分享" title="分享"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span>\u5206\u4eab</span></button></footer><details class="feed-graph" data-feed-graph="${escape(id)}"><summary><i class="fa-solid fa-circle-nodes" aria-hidden="true"></i>知识关联<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="feed-branches" aria-live="polite"></div></details></div></article>`;
   }
   byId('appHomeContent').addEventListener('click', async event => {
     const button = event.target.closest('[data-feed-like],[data-feed-share]');
@@ -723,16 +885,44 @@
     } catch (error) { button.title = error.message; }
     finally { button.disabled = false; }
   });
-  function moveFeedSlide(carousel, direction) {
-    const slides = [...carousel.querySelectorAll('.feed-carousel-slide')];
-    if (slides.length < 2) return;
-    const current = Math.max(0, slides.findIndex(slide => !slide.hidden));
-    const next = (current + direction + slides.length) % slides.length;
-    slides[current].querySelectorAll('video').forEach(video => video.pause());
-    slides.forEach((slide, index) => { slide.hidden = index !== next; });
-    slides[next].querySelectorAll('video').forEach(video => { if (video.preload === 'none') { video.preload = 'metadata'; video.load?.(); } });
-    carousel.querySelector('.feed-carousel-count').textContent = `${next + 1} / ${slides.length}`;
+  function currentFeedSlide(track) {
+    const first = track.firstElementChild;
+    const stride = first.nextElementSibling.offsetLeft - first.offsetLeft;
+    return stride ? Math.max(0, Math.min(track.childElementCount - 1, Math.round(track.scrollLeft / stride))) : 0;
   }
+  function moveFeedSlide(carousel, direction) {
+    const track = carousel.querySelector('.feed-carousel-track');
+    const slides = track.children;
+    if (slides.length < 2) return;
+    const current = currentFeedSlide(track);
+    const next = (current + direction + slides.length) % slides.length;
+    slides[current].querySelector('video')?.pause();
+    track.scrollTo({ left: slides[next].offsetLeft - slides[0].offsetLeft });
+  }
+  byId('appHomeContent').addEventListener('scroll', event => {
+    const track = event.target;
+    if (!track.matches?.('.feed-carousel-track') || track.childElementCount < 2) return;
+    const index = currentFeedSlide(track);
+    if (track.dataset.index === String(index)) return;
+    track.children[Number(track.dataset.index || 0)]?.querySelector('video')?.pause();
+    track.dataset.index = String(index);
+    track.parentElement.querySelector('.feed-carousel-count').textContent = `${index + 1} / ${track.childElementCount}`;
+  }, true);
+  byId('appHomeContent').addEventListener('click', event => {
+    const image = event.target.closest('.feed-zoom');
+    if (!image) return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'feed-lightbox';
+    dialog.setAttribute('aria-label', '查看大图');
+    dialog.innerHTML = '<button type="button" aria-label="关闭大图">×</button>';
+    const fullImage = image.querySelector('img').cloneNode();
+    fullImage.loading = 'eager';
+    dialog.append(fullImage);
+    dialog.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+  });
   byId('appHomeContent').addEventListener('click', event => {
     const button = event.target.closest('[data-feed-slide]');
     if (!button) return;
@@ -1540,7 +1730,7 @@
     append = false,
   ) {
     if (!append && nextPage === 1 && homeFeed === "for-you")
-      homeRecommendationSeed = crypto.randomUUID();
+      homeRecommendationSeed = newRecommendationSeed();
     if (
       append &&
       (homeBusy ||
@@ -1605,7 +1795,11 @@
         homeNodes = homeVisibleNodes = [...homeNodes, ...incoming];
         homeBusy = false;
         if (homeFeed === "for-you") window.homeWaterfall?.append(incoming.map(homeWaterfallCard).join(""));
-        else byId("appHomeContent")?.querySelector(".unified-feed-list")?.insertAdjacentHTML("beforeend", incoming.map(feedMediaCard).join(""));
+        else {
+          const layout = byId("appHomeContent")?.querySelector(".unified-feed-layout");
+          layout?.querySelector(".unified-feed-list").insertAdjacentHTML("beforeend", incoming.map(feedMediaCard).join(""));
+
+        }
         updateHomeInfiniteStatus();
       } else {
         homeNodes = homeVisibleNodes = (data.nodes || []).slice(
@@ -1625,6 +1819,8 @@
     }
   }
   function renderHome(nodes = homeVisibleNodes) {
+    disposeFeedRails?.();
+    disposeFeedRails = null;
     feedObserver?.disconnect();
     window.homeTopNavigation?.setSelected(homeSelectedCategory);
     window.newsTimelineLayout?.destroy();
@@ -1656,7 +1852,8 @@
           : "For You · 为你推荐";
     if (homeFeed !== "for-you") {
     const feedTabs = `<nav class="unified-feed-tabs" aria-label="Feed">${[["news", "\u6700\u65b0"], ["popular", "\u6700\u70ed"]].map(([value, label]) => `<button type="button" data-home-feed="${value}" aria-current="${homeFeed === value ? 'page' : 'false'}">${label}</button>`).join('')}</nav>`;
-    content.innerHTML = `<div class="unified-feed-layout"><aside class="unified-feed-sidebar"><h3>\u63a2\u7d22\u77e5\u8bc6</h3><button type="button" data-home-feed="news"># \u6700\u65b0\u53d1\u5e03</button><button type="button" data-home-feed="popular"># \u70ed\u95e8\u77e5\u8bc6</button></aside><section class="unified-feed-main">${feedTabs}<div class="unified-feed-list">${nodes.map(feedMediaCard).join('') || '<p class="app-home-empty">\u6682\u65e0\u77e5\u8bc6</p>'}</div><footer class="unified-feed-tail"><div data-home-infinite-status>${homeInfiniteStatus()}</div><div data-unified-feed-sentinel aria-hidden="true"></div></footer></section><aside class="unified-feed-sidebar unified-feed-community"><h3>\u77e5\u8bc6\u793e\u533a</h3><p>\u53d1\u73b0\u3001\u6574\u7406\u4e0e\u5206\u4eab\u77e5\u8bc6\u3002</p><hr><h3>\u672c\u9875\u77e5\u8bc6</h3>${nodes.slice(0, 5).map(node => `<button type="button" data-home-node-id="${escape(node.id || node._id || '')}">${escape(node.name || node.label || node.title || '\u672a\u547d\u540d')}</button>`).join('')}</aside></div>`;
+    content.innerHTML = `<div class="unified-feed-layout"><aside class="feed-rail feed-reading"></aside><section class="unified-feed-main">${feedTabs}<div class="unified-feed-list">${nodes.map(feedMediaCard).join('') || '<p class="app-home-empty">\u6682\u65e0\u77e5\u8bc6</p>'}</div><footer class="unified-feed-tail"><div data-home-infinite-status>${homeInfiniteStatus()}</div><div data-unified-feed-sentinel aria-hidden="true"></div></footer></section><aside class="feed-rail feed-context"><h3>推荐关注<button type="button" data-next-people hidden>换一批</button></h3><div class="feed-people" aria-live="polite"></div><h3>推荐话题</h3><div class="feed-topics"></div></aside></div>`;
+    setupFeedRails(content.querySelector(".unified-feed-layout"), nodes);
     if (scrollPanel) scrollPanel.scrollTop = scrollTop;
       observeUnifiedFeed();
       return;
@@ -1742,7 +1939,7 @@
     if (byId("appHomeSearchQuery")) byId("appHomeSearchQuery").value = "";
     homeFeed = readHomeFeed();
     writeHomeFeedRoute();
-    homeRecommendationSeed = crypto.randomUUID();
+    homeRecommendationSeed = newRecommendationSeed();
     window.homeWaterfall?.destroy();
     homeFeedExhausted = false;
     syncHomeNavigation();

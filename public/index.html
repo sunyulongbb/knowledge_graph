@@ -13,6 +13,7 @@
     html[data-app-switcher-pending] body > :not(#appLogoSwitcher) { visibility: hidden !important; }
   </style>
   <title>知识库</title>
+  <script src="/assets/scripts/browser-compat.js?v=20261218-lan"></script>
   <script src="/assets/scripts/application-scope.js?v=20261120-topics"></script>
 
   <script>
@@ -85,7 +86,7 @@
     ]).then(() => true);
   </script>
   <link rel="stylesheet" href="/assets/styles/app.css?v=20261120-category-hierarchy" />
-  <link rel="stylesheet" href="/assets/styles/home-discovery.css?v=20261125-detail-graph" />
+  <link rel="stylesheet" href="/assets/styles/home-discovery.css?v=20261218-tabs" />
   <link rel="stylesheet" href="/assets/styles/home-top-navigation.css?v=20261210-no-top-gap" />
   <link rel="stylesheet" href="/assets/styles/shorts-page.css?v=20261217-player" />
   <link rel="stylesheet" href="/assets/styles/knowledge-card-tags.css?v=20261111-1" />
@@ -1996,7 +1997,7 @@
 <script defer src="/assets/scripts/knowledge-image-viewer.js?v=20261124"></script>
 <link rel="stylesheet" href="/assets/styles/knowledge-figure.css?v=20261126-thumbnail-drag-ux">
   <link rel="stylesheet" href="/assets/styles/system-typography.css?v=20261204-serif-bold-2" />
-<link rel="stylesheet" href="/assets/styles/unified-feed.css?v=20261209-compact-media">
+<link rel="stylesheet" href="/assets/styles/unified-feed.css?v=20261222-reading">
 <link rel="stylesheet" href="/assets/styles/system-ui.css?v=20261209-3">
 <link rel="stylesheet" href="/assets/styles/social.css?v=4">
 <link rel="stylesheet" href="/assets/styles/recommendation-refinement.css?v=4">
@@ -2200,47 +2201,36 @@
         </div>
 
         <!-- 认证弹窗（登录 / 注册） -->
-        <div id="authModal" class="auth-modal"
-          style="display:none;position:fixed;inset:0;width:100vw;height:100vh;z-index:2400;align-items:center;justify-content:center;">
+        <dialog id="authModal" class="auth-modal" aria-labelledby="authModalTitle">
           <div class="auth-dialog">
             <div class="auth-dialog-head">
-              <h3 id="authModalTitle" style="margin:0;">登录</h3>
-              <button id="btnCloseAuthModal" class="btn">×</button>
+              <h3 id="authModalTitle">登录</h3>
+              <button id="btnCloseAuthModal" type="button" class="btn" aria-label="关闭">×</button>
             </div>
             <div id="authForms">
-              <div id="loginForm">
-                <label class="muted">用户名</label>
-                <input id="inputAuthLoginUser" type="text" placeholder="用户名" autocomplete="username"
-                  style="padding:8px;margin-bottom:8px;width:100%;" />
-                <label class="muted">密码</label>
-                <input id="inputAuthLoginPass" type="password" placeholder="密码" autocomplete="current-password"
-                  style="padding:8px;margin-bottom:8px;width:100%;" />
-                <div id="authLoginError" class="muted" style="color:#f43f5e;display:none;margin-bottom:8px;"></div>
-                <div class="auth-actions">
-                  <button id="btnOpenRegister" class="btn" type="button">没有账号？注册</button>
-                  <button id="btnSubmitLogin" class="btn btn-primary" type="button">登录</button>
-                </div>
-              </div>
-              <div id="registerForm" style="display:none;">
-                <label class="muted">用户名</label>
-                <input id="inputAuthRegisterUser" type="text" placeholder="用户名（仅字母数字、-_ . @）" autocomplete="username"
-                  style="padding:8px;margin-bottom:8px;width:100%;" />
-                <label class="muted">密码</label>
-                <input id="inputAuthRegisterPass" type="password" placeholder="密码（至少 6 位）" autocomplete="new-password"
-                  style="padding:8px;margin-bottom:8px;width:100%;" />
-                <label class="muted">确认密码</label>
-                <input id="inputAuthRegisterPassConfirm" type="password" placeholder="再次输入密码"
-                  autocomplete="new-password" style="padding:8px;margin-bottom:8px;width:100%;" />
-                <!-- 注册仅需用户名/密码/确认，显示名和头像可在登录后通过个人资料设置 -->
-                <div id="authRegisterError" class="muted" style="color:#f43f5e;display:none;margin-bottom:8px;"></div>
-                <div class="auth-actions" style="display:flex;gap:8px;justify-content:flex-end;">
-                  <button id="btnOpenLogin" class="btn" type="button">已有账号？登录</button>
-                  <button id="btnSubmitRegister" class="btn btn-primary" type="button">注册并登录</button>
-                </div>
-              </div>
+              <form id="loginForm" method="post" novalidate>
+                <label for="inputAuthLoginUser">用户名</label>
+                <input id="inputAuthLoginUser" name="username" type="text" placeholder="请输入用户名" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
+                <label for="inputAuthLoginPass">密码</label>
+                <input id="inputAuthLoginPass" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" enterkeyhint="go" required>
+                <div id="authLoginError" role="alert" style="display:none"></div>
+                <button id="btnSubmitLogin" class="btn auth-submit" type="submit">登录</button>
+                <button id="btnOpenRegister" class="btn auth-switch" type="button">没有账号？注册</button>
+              </form>
+              <form id="registerForm" method="post" hidden novalidate>
+                <label for="inputAuthRegisterUser">用户名</label>
+                <input id="inputAuthRegisterUser" name="username" type="text" placeholder="字母、数字或 - _ . @" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
+                <label for="inputAuthRegisterPass">密码</label>
+                <input id="inputAuthRegisterPass" name="password" type="password" placeholder="至少 6 位" autocomplete="new-password" enterkeyhint="next" required>
+                <label for="inputAuthRegisterPassConfirm">确认密码</label>
+                <input id="inputAuthRegisterPassConfirm" name="confirm" type="password" placeholder="请再次输入密码" autocomplete="new-password" enterkeyhint="go" required>
+                <div id="authRegisterError" role="alert" style="display:none"></div>
+                <button id="btnSubmitRegister" class="btn auth-submit" type="submit">注册并登录</button>
+                <button id="btnOpenLogin" class="btn auth-switch" type="button">已有账号？登录</button>
+              </form>
             </div>
           </div>
-        </div>
+        </dialog>
 
         <!-- 用户资料弹窗 -->
         <div id="profileModal" class="profile-modal-overlay" style="display:none;" role="presentation">
@@ -2385,139 +2375,67 @@
 
         /* .db-edit-btn removed */
         /* Login / Register form styling */
-        #authModal.auth-modal {
+        #authModal {
+          position: fixed;
+          inset: var(--auth-top, 0px) 0 auto;
+          width: 100%;
+          height: 100vh;
+          height: var(--auth-height, 100dvh);
+          max-width: none;
+          max-height: none;
+          margin: 0;
           padding: 16px;
           box-sizing: border-box;
-          background: rgba(0, 0, 0, 0.56);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-        }
-
-        #authModal .auth-dialog {
-          width: min(400px, calc(100vw - 32px));
-          max-height: min(680px, calc(100vh - 32px));
-          overflow: auto;
-          box-sizing: border-box;
-          padding: 28px;
-          border: 1px solid var(--border);
-          border-radius: 16px;
-          background: var(--surface-0);
-          color: var(--fg);
-          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
-        }
-
-        #authModal .auth-dialog-head {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          margin-bottom: 22px;
-        }
-
-        #authModal .auth-dialog-head h3 {
-          color: var(--fg);
-          font-size: 20px;
-          letter-spacing: -0.01em;
-        }
-
-        #authModal #btnCloseAuthModal {
-          width: 32px;
-          height: 32px;
-          padding: 0;
-          border-color: transparent;
-          border-radius: 8px;
+          border: 0;
           background: transparent;
-          color: var(--muted);
-          font-size: 20px;
-        }
-
-        #authModal #btnCloseAuthModal:hover {
-          border-color: var(--border);
-          background: var(--surface-1);
           color: var(--fg);
+          overflow: hidden;
         }
-
-        #authModal label.muted {
-          display: block;
-          margin-bottom: 6px;
-          color: var(--muted);
-          font-size: 13px
+        #authModal:not([open]) { display:none; }
+        @supports not selector(dialog:modal) {
+          #authModal[open] { background:rgba(16,19,33,.5); z-index:99999; }
         }
-
-        #authModal input[type="text"],
-        #authModal input[type="password"],
-        #authModal input[type="url"] {
-          width: 100%;
-          height: 42px;
-          padding: 0 12px;
-          border-radius: 10px;
-          border: 1px solid var(--border-strong);
-          background: var(--surface-1);
-          color: var(--fg);
+        #authModal[open] { display: grid; place-items: center; grid-template-rows: minmax(0,1fr); }
+        #authModal::backdrop { background: #10132180; backdrop-filter: blur(6px); }
+        #authModal .auth-dialog {
+          width: min(100%, 408px);
+          min-width: 0;
+          max-height: 100%;
+          overflow: auto;
+          overscroll-behavior: contain;
           box-sizing: border-box;
-          margin-bottom: 14px !important;
-          transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
-        }
-
-        #authModal input:focus {
-          outline: none;
-          border-color: var(--accent);
+          padding: 24px 28px 14px;
+          border-radius: 20px;
           background: var(--surface-0);
-          box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+          box-shadow: 0 20px 64px #0003;
         }
-
-        #authModal input::placeholder {
-          color: var(--muted-2);
+        #authModal .auth-dialog-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+        #authModal h3 { margin:0; font-size:24px; font-weight:650; }
+        #authModal .btn { min-height:44px; border:0; border-radius:10px; background:transparent; color:var(--muted); }
+        #authModal #btnCloseAuthModal { width:44px; margin-right:-10px; padding:0; font-size:26px; }
+        #authModal label { display:block; margin-bottom:7px; font-size:14px; font-weight:500; }
+        #authModal input {
+          box-sizing:border-box; width:100%; min-width:0; height:48px;
+          margin:0 0 18px; padding:0 14px; border-radius:11px;
+          border:1px solid var(--border-strong); background:var(--surface-1);
+          color:var(--fg); font-size:16px; scroll-margin-block:12px;
         }
-
-        #authModal .auth-actions {
-          display: flex;
-          gap: 8px;
-          justify-content: flex-end;
-          align-items: center;
-          margin-top: 6px;
+        #authModal input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent); }
+        #authModal [role="alert"] { color:#e3445e; font-size:14px; overflow-wrap:anywhere; margin-bottom:12px; }
+        #authModal .auth-submit { width:100%; min-height:48px; font-size:16px; font-weight:600; background:var(--accent); color:white; margin-top:4px; }
+        #authModal .auth-switch { width:100%; margin-top:6px; font-size:14px; color:var(--accent); }
+        #authModal .btn:disabled { opacity:.65; cursor:wait; }
+        #authModal .btn:hover:not(:disabled) { filter:brightness(.9); }
+        @media (max-width:600px) {
+          #authModal[open] { padding:max(8px,env(safe-area-inset-top)) 0 0; align-items:end; }
+          #authModal .auth-dialog { width:100%; padding:16px 22px max(12px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+          #homeDiscoveryLogin:not([hidden]) { min-height:44px; padding:0; background:var(--accent); color:white; }
+          .home-discovery-sidebar #homeDiscoveryLogin > span { display:block; flex:none; font-size:14px; }
+          .home-discovery-sidebar #homeDiscoveryLogin > i { display:none; }
         }
-
-        #authModal .auth-actions .btn {
-          min-height: 38px;
-          padding: 8px 14px;
-          border-radius: 10px;
-        }
-
-        #authModal .auth-actions .btn.btn-primary {
-          background: var(--accent);
-          color: #fff;
-          border-color: var(--accent);
-        }
-
-        #authModal #authLoginError,
-        #authModal #authRegisterError {
-          color: #f43f5e;
-          margin-bottom: 8px;
-          font-size: 13px
-        }
-
-        :root[data-theme="dark"] #authModal .auth-dialog {
-          background: #202023;
-          border-color: #3f3f46;
-          box-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
-        }
-
-        @media (max-width: 480px) {
-          #authModal .auth-dialog {
-            padding: 22px 18px;
-            border-radius: 14px;
-          }
-
-          #authModal .auth-actions {
-            align-items: stretch;
-            flex-direction: column-reverse;
-          }
-
-          #authModal .auth-actions .btn {
-            width: 100%;
-          }
-        }
+        #authModal.is-compact .auth-dialog { padding-block:8px; }
+        #authModal.is-compact .auth-dialog-head { margin-bottom:4px; }
+        #authModal.is-compact input { margin-bottom:10px; height:44px; }
       </style>
     </div>
     </div>
@@ -4922,6 +4840,7 @@
           <button type="button" data-home-action="create" title="新增知识"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>新增知识</span></button>
           </nav>
           <div class="home-discovery-footer">
+            <button id="mobileSwitchApp" type="button" data-home-action="switch-app"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>切换应用</span></button>
             <button id="homeDiscoveryLogin" type="button" data-home-action="login" title="登录" aria-label="登录"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i><span>登录</span></button>
             <button id="homeDiscoveryAccountButton" type="button" data-home-action="account" title="个人信息" aria-label="个人信息" hidden><i id="homeDiscoveryAvatar" class="home-sidebar-avatar fa-regular fa-user" aria-hidden="true"></i><span id="homeDiscoveryAccount">登录</span></button>
             <details class="home-settings">
@@ -4937,6 +4856,14 @@
             </details>
           </div>
         </aside>
+        <button type="button" id="mobileMenuShade" aria-label="关闭更多菜单" hidden></button>
+        <nav id="mobileHomeTabs" aria-label="主导航">
+          <button type="button" data-home-feed="for-you" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3Z"/></svg>首页</button>
+          <button type="button" data-home-feed="news" data-feed-menu><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h4"/></svg>动态</button>
+          <button type="button" data-home-action="shorts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M10 8l6 4-6 4Z"/></svg>短视频</button>
+          <button type="button" data-home-action="app_explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg>探索</button>
+          <button type="button" id="mobileMenuToggle" aria-controls="homeDiscoverySidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>更多</button>
+        </nav>
         <div class="home-discovery-main">
         <header id="homeTopHeader" class="home-top-header" hidden>
 
@@ -16965,17 +16892,17 @@
   <script src="/assets/scripts/detail-panel.js?v=20261130-language-save-fix"></script>
   <script src="/assets/scripts/graph-classification.js?v=20261012"></script>
   <script src="/assets/scripts/graph-details.js?v=20261012-classification"></script>
-  <script src="/assets/scripts/knowledge-interactions.js?v=20260904-1"></script>
+  <script src="/assets/scripts/knowledge-interactions.js?v=20261218-lan"></script>
   <script src="/assets/scripts/knowledge-access.js?v=20261011-member-access"></script>
   <script src="/assets/scripts/applications.js?v=20261116-create-form"></script>
   <script src="/assets/scripts/user-management.js?v=20260915-1"></script>
-  <script src="/assets/scripts/home-media-viewer.js?v=20261217-player"></script>
+  <script src="/assets/scripts/home-media-viewer.js?v=20261218-autoplay"></script>
   <script src="/assets/scripts/shorts-page.js?v=20261126-video-first"></script>
   <script src="/assets/scripts/manual-classify.js?v=20260929-existing-classes"></script>
   <script src="/assets/scripts/knowledge-context-menu.js?v=20261116-utf8-fix"></script>
   <script src="/assets/scripts/quick-knowledge.js?v=20261116-default-ontology"></script>
   <script src="/assets/scripts/home-waterfall.js?v=20261209-list"></script>
-  <script src="/assets/scripts/home-sidebar.js?v=20261112-logo-click-double"></script>
+  <script src="/assets/scripts/home-sidebar.js?v=20261218-tabs"></script>
   <script src="/assets/scripts/news-timeline-layout.js?v=20261112-packed-cards"></script>
   <script src="/assets/scripts/home-top-navigation.js?v=20261129-mega-menu"></script>
 
@@ -16984,10 +16911,10 @@
   <script src="/assets/scripts/knowledge-relation-page.js?v=20261111-close-collapses"></script>
   <script src="/assets/scripts/knowledge-big-bang.js?v=20261112-view-counts"></script>
   <script src="/assets/scripts/knowledge-explore.js?v=20261217-topic-rows"></script>
-  <script src="/assets/scripts/application-pages.js?v=20261210-search-removal-fix"></script>
+  <script src="/assets/scripts/application-pages.js?v=20261222-reading"></script>
   <script src="/assets/scripts/user-profile.js?v=20261209-public"></script>
   <script src="/assets/scripts/sidebar-panel.js?v=20261112-logo-click-double"></script>
-  <script src="/assets/scripts/auth-panel.js?v=20261113-profile-logout"></script>
+  <script src="/assets/scripts/auth-panel.js?v=20261218-mobile-login"></script>
   <script src="/assets/scripts/app-launcher.js"></script>
   <script src="/assets/scripts/db-modal.js?v=20261116-remove-app"></script>
   <script>

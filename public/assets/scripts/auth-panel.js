@@ -150,47 +150,56 @@
     }
   }
 
+  function fitAuthViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    authModal.style.setProperty("--auth-height", height + "px");
+    authModal.style.setProperty("--auth-top", (viewport?.offsetTop || 0) + "px");
+    authModal.classList.toggle("is-compact", height < 480);
+    const field = document.activeElement;
+    if (authModal.contains(field) && field.matches("input")) {
+      field.scrollIntoView({ block: "nearest" });
+    }
+  }
+
   function openAuthModal(showRegister = false) {
-    try {
-      if (!authModal) return;
-      try {
-        if (authModal.parentElement !== document.body) {
-          document.body.appendChild(authModal);
-        }
-      } catch {}
-      try {
-        authModal.style.zIndex = "99999";
-      } catch {}
-      authModal.style.display = "flex";
-      if (showRegister) {
-        if (loginForm) loginForm.style.display = "none";
-        if (registerForm) registerForm.style.display = "block";
-        try {
-          if (inputAuthRegisterUser) inputAuthRegisterUser.value = "";
-          if (inputAuthRegisterPass) inputAuthRegisterPass.value = "";
-          if (inputAuthRegisterPassConfirm) inputAuthRegisterPassConfirm.value = "";
-        } catch {}
-      } else {
-        if (loginForm) loginForm.style.display = "block";
-        if (registerForm) registerForm.style.display = "none";
-      }
-      try {
-        if (!showRegister && inputAuthLoginUser) {
-          setTimeout(() => inputAuthLoginUser.focus(), 40);
-        }
-        if (showRegister && inputAuthRegisterUser) {
-          setTimeout(() => inputAuthRegisterUser.focus(), 40);
-        }
-      } catch {}
-    } catch (e) {
-      console.warn("openAuthModal failed", e);
+    if (!authModal) return;
+    if (authModal.parentElement !== document.body) document.body.appendChild(authModal);
+    loginForm.hidden = showRegister;
+    registerForm.hidden = !showRegister;
+    document.getElementById("authModalTitle").textContent = showRegister ? "注册" : "登录";
+    authLoginError.style.display = authRegisterError.style.display = "none";
+    if (showRegister) registerForm.reset();
+    if (!authModal.hasAttribute("open")) {
+      if (typeof authModal.showModal === "function") authModal.showModal();
+      else authModal.setAttribute("open", "");
+      window.visualViewport?.addEventListener("resize", fitAuthViewport);
+      window.visualViewport?.addEventListener("scroll", fitAuthViewport);
+      window.addEventListener("resize", fitAuthViewport);
+    }
+    fitAuthViewport();
+    authModal.querySelector(".auth-dialog").scrollTop = 0;
+    if (!window.matchMedia("(pointer: coarse)").matches) {
+      (showRegister ? inputAuthRegisterUser : inputAuthLoginUser).focus();
     }
   }
 
   function closeAuthModal() {
-    if (!authModal) return;
-    authModal.style.display = "none";
+    if (typeof authModal.close === "function") authModal.close();
+    else {
+      authModal.removeAttribute("open");
+      authModal.dispatchEvent(new Event("close"));
+    }
   }
+
+  authModal?.addEventListener("close", () => {
+    if (authModal.hasAttribute("open")) return;
+    window.visualViewport?.removeEventListener("resize", fitAuthViewport);
+    window.visualViewport?.removeEventListener("scroll", fitAuthViewport);
+    window.removeEventListener("resize", fitAuthViewport);
+    inputAuthLoginPass.value = "";
+    registerForm.reset();
+  });
 
   function updateProfilePreview(url) {
     if (!profilePreview || !profilePreviewImg || !profilePreviewStatus) return;
@@ -449,6 +458,11 @@
     }
   }
 
+  // Keep the mobile login entry independent of feed initialization and delegation.
+  document.getElementById("homeDiscoveryLogin")?.addEventListener("click", event => {
+    event.stopPropagation();
+    openAuthModal(false);
+  });
   if (btnAuth) {
     btnAuth.addEventListener("click", (e) => {
       e.preventDefault();
@@ -545,36 +559,36 @@
     if (profileJevKeyStatus) profileJevKeyStatus.textContent = inputProfileJevKey.value ? "新 Key 将在保存后生效。" : (authUser?.hasJevApiKey ? "当前已配置的 Key 将保持不变。" : "尚未配置，用于灵感卡知识评分。");
   });
   if (btnCloseProfile) btnCloseProfile.addEventListener("click", closeProfileModal);
-  if (btnSubmitLogin) btnSubmitLogin.addEventListener("click", (e) => {
-    e.preventDefault();
-    submitLogin();
-  });
-  if (btnSubmitRegister) btnSubmitRegister.addEventListener("click", (e) => {
-    e.preventDefault();
-    submitRegister();
-  });
-  if (inputAuthLoginPass) {
-    inputAuthLoginPass.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitLogin();
+  function bindAuthForm(form, button, submit, pendingText) {
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (button.disabled || form.hidden) return;
+      const label = button.textContent;
+      button.disabled = btnOpenLogin.disabled = btnOpenRegister.disabled = true;
+      button.textContent = pendingText;
+      try {
+        await submit();
+        const error = form.querySelector('[role="alert"]');
+        if (authModal.hasAttribute("open") && error.style.display === "block") {
+          error.scrollIntoView({ block: "nearest" });
+        }
+      } finally {
+        button.disabled = btnOpenLogin.disabled = btnOpenRegister.disabled = false;
+        button.textContent = label;
       }
     });
   }
-  if (inputAuthRegisterPass) {
-    inputAuthRegisterPass.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitRegister();
-      }
-    });
-  }
-  if (inputAuthRegisterPassConfirm) {
-    inputAuthRegisterPassConfirm.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitRegister();
-      }
+  bindAuthForm(loginForm, btnSubmitLogin, submitLogin, "登录中…");
+  bindAuthForm(registerForm, btnSubmitRegister, submitRegister, "注册中…");
+  for (const [field, next] of [
+    [inputAuthLoginUser, inputAuthLoginPass],
+    [inputAuthRegisterUser, inputAuthRegisterPass],
+    [inputAuthRegisterPass, inputAuthRegisterPassConfirm],
+  ]) {
+    field.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      next.focus();
     });
   }
   if (btnSaveProfile) {

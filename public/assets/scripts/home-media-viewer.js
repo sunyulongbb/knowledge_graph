@@ -224,6 +224,7 @@
       await video.play();
       if (token === version && video.parentNode === refs.stage && dialog.open) {
         video.dataset.playBlocked = ''; updateVideoControls();
+        if (isShorts() && video.muted && !muted && !refs.status.textContent) message('已静音播放，点击右下角扬声器开启声音', true);
         if (/点击.*播放|自动播放被浏览器|浏览器暂未允许/.test(refs.status.textContent)) message('');
       }
     } catch (error) {
@@ -238,7 +239,7 @@
           return playVideo(video, { deferBlocked, allowMutedFallback: false });
         }
         video.dataset.playBlocked = 'true';
-        if (!deferBlocked) message('浏览器暂未允许自动播放，请点击播放');
+        if (!deferBlocked) message(isShorts() && !video.muted ? '点击播放并开启声音' : '浏览器暂未允许自动播放，请点击播放');
       } else if (error.name === 'NotSupportedError') message('此视频格式或编码不受浏览器支持');
       else message('视频播放失败，请检查网络后重试');
     }
@@ -554,8 +555,8 @@
       if (token !== version || !dialog.open) return;
       counts(data);
       if (kind === 'share') {
-        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(data.shareUrl); if (token === version) message('分享链接已复制', true); }
-        else message(data.shareUrl || '已生成分享链接');
+        const copied = await window.copyKnowledgeLink(data.shareUrl);
+        if (token === version) message(copied ? '分享链接已复制' : '分享链接已生成', true);
       }
     } catch (error) { if (token === version) message(error.message); }
     finally { actionBusy = false; }
@@ -697,6 +698,7 @@
       muted = video ? !video.muted : !muted;
       if (video) {
         video.muted = muted;
+        if (!muted && refs.status.textContent.startsWith("已静音播放")) message("");
         if (!muted) void playVideo(video);
       }
       updateVideoControls();

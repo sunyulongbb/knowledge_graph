@@ -61,3 +61,32 @@
   document.getElementById('homeDiscoverySidebar')?.addEventListener('scroll', positionSettings, {passive:true});
   apply();
 })();
+
+(function () {
+  const toggle = document.getElementById('mobileMenuToggle');
+  if (!toggle) return;
+  const sidebar = document.getElementById('homeDiscoverySidebar');
+  const shade = document.getElementById('mobileMenuShade');
+  const mobile = matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)');
+  function menu(open) {
+    sidebar.classList.toggle('mobile-open', open);
+    shade.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) sidebar.scrollTop = 0;
+  }
+  toggle.onclick = () => menu(shade.hidden);
+  shade.onclick = () => menu(false);
+  document.getElementById('applicationHomePanel').addEventListener('click', event => {
+    if (shade.hidden || !event.target.closest('button') || toggle.contains(event.target)) return;
+    if (event.target.closest('#homeSidebarBrandToggle')) {
+      event.stopPropagation();
+      window.showAppLogoSwitcher?.({space:'home'});
+    }
+    menu(false);
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !shade.hidden) { menu(false); toggle.focus(); }
+  });
+  mobile.addEventListener('change', () => menu(false));
+  window.addEventListener('hashchange', () => menu(false));
+})();

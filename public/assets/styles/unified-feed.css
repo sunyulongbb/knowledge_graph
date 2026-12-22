@@ -158,3 +158,107 @@ body.home-news-active #appHomeContent{display:block;overflow:visible;min-height:
 
 .feed-carousel-slide video{aspect-ratio:auto 16/9}
 @media(max-width:600px){.feed-carousel{--feed-media-max-height:min(48vh,320px)}}
+
+/* Single reading column with a branch from each publisher to its graph. */
+#appHomeContent .unified-feed-layout{display:block;max-width:680px;margin-inline:auto}
+.unified-feed-list .feed-knowledge-card{--inset:24px;padding:22px var(--inset) 18px}
+.unified-feed-list .feed-knowledge-header{gap:12px;margin-bottom:0}
+.unified-feed-list .feed-knowledge-body{padding-left:46px;overflow-wrap:anywhere}
+.feed-knowledge-card::before{content:"";position:absolute;left:calc(var(--inset) + 16px);top:62px;bottom:34px;width:2px;background:var(--border)}
+.unified-feed-list .feed-knowledge-footer{justify-content:flex-start;gap:clamp(15px,5vw,32px);border:0;margin:4px 0;padding:0}
+.feed-graph{font-size:13px;color:var(--muted)}
+.feed-graph summary{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:32px;margin-left:-46px;width:fit-content;list-style:none}
+.feed-graph summary::-webkit-details-marker{display:none}
+.feed-graph summary i:first-child{width:34px;text-align:center;font-size:16px;color:var(--accent);background:var(--surface-0);padding-block:6px;position:relative}
+.feed-graph summary i:last-child{font-size:10px}
+.feed-graph[open] summary i:last-child{transform:rotate(180deg)}
+.feed-graph[open] summary,.feed-graph summary:hover{color:var(--fg)}
+.feed-knowledge-card:has(.feed-graph[open])::before{display:none}
+.feed-branches{margin:6px 0 6px 5px;padding-left:16px;border-left:1px solid var(--border);max-height:260px;overflow:auto}
+.feed-branches a{display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--fg);text-decoration:none}
+.feed-branches span{color:var(--accent);max-width:45%;flex-shrink:0}
+.feed-branches strong{font-weight:550}
+.feed-branches a:hover strong{text-decoration:underline}
+@container knowledge-feed (max-width:480px){
+ .unified-feed-list .feed-knowledge-card{--inset:12px}
+ .unified-feed-list .feed-knowledge-footer{justify-content:space-between;gap:4px}
+}
+
+/* Keep the next item visible and leave video controls unobstructed. */
+.feed-knowledge-body .feed-carousel{border:0;background:none;border-radius:0;container-type:inline-size}
+.feed-carousel-track{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.feed-carousel-track::-webkit-scrollbar{display:none}
+.feed-carousel-slide{flex:none;scroll-snap-align:start;border-radius:15px;overflow:hidden}
+.feed-carousel-slide:not(:only-child){width:86%;aspect-ratio:4/3;max-height:50vh;background:var(--surface-1)}
+.feed-carousel-slide:last-child:not(:only-child){margin-right:14%}
+.feed-carousel .feed-zoom{display:block;width:100%;padding:0;border:none;background:none;cursor:zoom-in}
+.feed-carousel-slide:not(:only-child) :is(.feed-zoom,img,video){height:100%;max-height:none}
+.feed-carousel-slide:not(:only-child) img{object-fit:cover}
+.feed-carousel-slide:only-child{width:fit-content;max-width:100%}
+.feed-carousel-slide:only-child :is(img,video){width:auto;max-width:100%;max-height:min(58vh,480px)}
+.feed-carousel-slide:only-child:has(video),.feed-carousel-slide:only-child video{width:100%}
+.feed-controls{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:5px}
+.feed-controls :is(.feed-carousel-prev,.feed-carousel-next,.feed-carousel-count){position:static;transform:none;box-shadow:none;border:none;background:none;color:var(--muted)}
+.feed-controls .feed-carousel-next{order:2}
+.feed-controls .feed-carousel-count{order:1;min-width:42px;text-align:center}
+.feed-lightbox{padding:0;border:none;background:transparent;max-width:96vw;max-height:96dvh;cursor:zoom-out}
+.feed-lightbox::backdrop{background:#000d}
+.feed-lightbox img{display:block;max-width:96vw;max-height:96dvh;object-fit:contain}
+.feed-lightbox button{position:absolute;top:8px;right:8px;border:none;border-radius:50%;width:38px;height:38px;background:#0009;color:white;font-size:24px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.feed-carousel-track{scroll-behavior:smooth}}
+
+/* Use the available panel width, including when the app navigation is expanded. */
+.feed-rail{display:none;position:sticky;top:0;align-self:start;padding:0 clamp(14px,1.6vw,28px) 20px;max-height:calc(100dvh - 110px);overflow:auto;scrollbar-width:thin;font-size:14px}
+.feed-rail h3{display:flex;align-items:center;gap:8px;margin:0;height:56px;color:var(--muted);font-size:13px;font-weight:500}
+.feed-rail button{display:block;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:0;overflow-wrap:anywhere}
+.feed-knowledge-card{scroll-margin-top:62px}
+@container knowledge-feed (min-width:800px){
+ #appHomeContent .unified-feed-layout{display:grid;max-width:1480px;grid-template-columns:minmax(0,2.4fr) minmax(232px,1fr)}
+ .feed-context{display:block}
+}
+@container knowledge-feed (min-width:1020px){
+ #appHomeContent .unified-feed-layout{grid-template-columns:minmax(196px,1fr) minmax(0,clamp(560px,54cqw,720px)) minmax(246px,1.18fr)}
+ .feed-reading{display:block}
+}
+#appHomeContent .unified-feed-layout:has(>.unified-feed-main:only-child){display:block;max-width:680px}
+
+
+
+.feed-knowledge-body .feed-source-card{width:fit-content;max-width:100%;border:0;background:none;padding:0;gap:6px;font-size:12px;color:var(--muted)}
+.feed-knowledge-body .feed-source-card:hover{color:var(--fg);text-decoration:underline}
+.feed-knowledge-body .feed-source-card i:last-child{display:none}
+.unified-feed-list .feed-knowledge-footer{margin:10px 0 0}
+@container knowledge-feed (min-width:800px){
+ .feed-knowledge-card::before{display:none}
+ .unified-feed-list .feed-knowledge-header{margin-bottom:4px}
+ .unified-feed-list .feed-knowledge-body .feed-knowledge-description{line-height:1.75}
+}
+
+.feed-context h3 button{margin-left:auto;font-size:12px;font-weight:400}
+.feed-context h3 button[hidden]{display:none}
+@container knowledge-feed (min-width:800px){
+ .feed-graph summary{margin-left:0;font-size:12px}
+ .feed-graph summary i:first-child{width:auto;color:inherit}
+}
+
+.feed-context h3 button:hover,.feed-topics button:hover,.feed-people button:hover strong{color:var(--accent)}
+.feed-people>div,.feed-people [data-user-profile]{display:flex;align-items:center;gap:9px}
+.feed-people>div{padding:9px 0}
+.feed-people [data-user-profile]{flex:1;min-width:0}
+.feed-people .feed-author-avatar{position:relative;width:34px;height:34px;flex-basis:34px;font-size:14px}
+.feed-people [data-user-profile]>span:last-child{min-width:0}
+.feed-people :is(small,strong){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.feed-people strong{font-weight:550}
+.feed-context small{font-size:12px;color:var(--muted);margin-top:4px}
+.feed-people [data-follow-user]{font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:20px;flex:none}
+.feed-people [data-follow-user]:hover{background:var(--surface-1)}
+.feed-people [data-following=true]{color:var(--muted)}
+.feed-people+h3{margin-top:18px;border-top:1px solid var(--border)}
+.feed-topics button{width:100%;padding:9px 0;line-height:1.4}
+.feed-topics span{margin-right:10px;color:var(--muted)}
+
+.feed-reading a{display:block;padding:11px 10px;margin:0 -10px;border-radius:9px;text-decoration:none;color:var(--fg)}
+.feed-reading a:hover{background:var(--surface-1)}
+.feed-reading a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.5}
+.feed-reading small,.feed-reading button{display:block;margin-top:4px;font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.feed-reading button:hover{color:var(--accent)}

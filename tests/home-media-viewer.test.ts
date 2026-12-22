@@ -446,3 +446,22 @@ test('relation close icon invokes panel collapse without closing shared viewer',
  h.refs.close.onclick();expect(collapsed).toBe(1);expect(h.viewer.isRelation()).toBe(true);
  h.viewer.close();
 });
+
+test('shorts autoplays muted only when sound is blocked and allows one-tap unmute', async () => {
+  const attempts: boolean[] = [];
+  const h = setup(async video => {
+    attempts.push(video.muted);
+    if (attempts.length === 1) throw Object.assign(new Error('blocked'), {name:'NotAllowedError'});
+    video.paused = false;
+  });
+  h.viewer.open('one', {page:{host:{appendChild(){}}}});
+  await tick();
+  expect(attempts).toEqual([false,true]);
+  expect(h.refs.stage.querySelector('video').paused).toBe(false);
+  expect(h.refs.status.textContent).toContain('开启声音');
+  h.refs.mute.onclick();
+  await tick();
+  expect(attempts).toEqual([false,true,false]);
+  expect(h.refs.stage.querySelector('video').muted).toBe(false);
+  h.viewer.close();
+});
