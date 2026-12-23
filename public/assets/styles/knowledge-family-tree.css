@@ -1,0 +1,48 @@
+body{background:#f6f8fc;color:#17233f;font-family:Inter,"Microsoft YaHei",system-ui,sans-serif}
+header{max-width:1180px;margin:22px auto 0;padding:25px 30px 18px;text-align:left;background:#fff;border:1px solid #e4e9f2;border-radius:18px;box-shadow:0 5px 28px #263c6810}
+h1{margin:0 0 20px;color:#17233f;font-size:24px;font-weight:700}
+form{justify-content:flex-start;gap:12px 20px}
+form label{display:inline-flex;align-items:center;gap:7px;color:#58647a;font-size:13px}
+form input,form select{box-sizing:border-box;min-height:34px;padding:5px 9px;border:1px solid #dbe2ee;border-radius:8px;background:#fff;color:#17233f;font-size:13px}
+form input[type=range]{accent-color:#5b68dc;padding:0}
+form button{min-height:34px;padding:5px 14px;border:1px solid #dbe2ee;border-radius:8px;background:#fff;color:#34415d;font-size:13px;font-weight:600;cursor:pointer}
+form button:first-of-type{border-color:#5365df;background:#5365df;color:#fff}form button:hover{filter:brightness(.96)}
+#subject{margin:20px 0 4px;font-size:21px;font-weight:700;color:#17233f}#status{color:#7a869b;font-size:13px}
+main{max-width:1240px;margin:18px auto;padding:0 14px}
+#tree{min-height:300px;padding:30px;border:1px solid #e4e9f2;border-radius:18px;background:#fff;box-shadow:0 5px 28px #263c6810}
+svg{max-width:none}.person rect{fill:#fff;stroke:#cdd6ed;stroke-width:1.5;rx:10;filter:drop-shadow(0 3px 6px #202e501a)}
+.person:hover rect,.person:focus rect{stroke:#5365df;fill:#f5f6ff}.person text{font:600 14px Inter,"Microsoft YaHei",system-ui;fill:#273450}
+.line{stroke:#8693b1;stroke-width:2}.join{fill:#eef1ff;stroke:#6b77d9;stroke-width:1.5}.arrow{fill:#8693b1}
+#relations{max-width:none;margin:18px 0 40px;padding:24px 24px 24px 55px;border:1px solid #e4e9f2;border-radius:18px;background:#fff;box-shadow:0 5px 28px #263c6810}
+#relations:empty{display:none}#relations li{text-align:left;color:#647089;font-size:13px;line-height:1.7}
+#relations a{color:#4658d2;font-weight:600;text-decoration:none}#relations a:hover{text-decoration:underline}
+@media(max-width:700px){header{margin:8px;border-radius:12px;padding:18px}main{padding:0 8px}#tree{padding:12px}}
+body{background:var(--surface-1,#f6f8fc);color:var(--fg,#17233f)}
+header,#tree,#relations{background:var(--surface-0,#fff);border-color:var(--border,#e4e9f2);box-shadow:none}
+h1,#subject{color:var(--fg,#17233f)}#status,form label,#relations li{color:var(--muted,#7a869b)}
+form input,form select,form button{background:var(--surface-0,#fff);color:var(--fg,#17233f);border-color:var(--border,#dbe2ee)}
+form button:first-of-type{background:var(--accent,#5365df);border-color:var(--accent,#5365df);color:#fff}
+form input[type=range]{accent-color:var(--accent,#5365df)}
+.person rect{fill:var(--surface-0,#fff);stroke:var(--border,#cdd6ed);filter:none}.person:hover rect,.person:focus rect{stroke:var(--accent,#5365df)}
+.person text{fill:var(--fg,#273450)}.join{stroke:var(--accent,#6b77d9)}#relations a{color:var(--accent,#4658d2)}
+/* Screenshot-inspired plain family tree layout. */
+body{background:#fff;color:#10183a;font-family:Arial,"Microsoft YaHei",sans-serif}
+header{max-width:none;margin:0;padding:20px 18px 8px;text-align:center;border:0;border-radius:0;background:#fff;box-shadow:none}
+h1{margin:0 0 18px;font-size:24px;font-weight:600;color:#111}
+form{max-width:960px;margin:auto;justify-content:center;gap:7px 12px}
+form label{color:#20264a;font-size:14px}
+form input,form select{min-height:25px;padding:2px 5px;border:1px solid #aaa;border-radius:2px;background:#fff;color:#111;font-size:13px}
+form input[type=range]{width:115px;min-height:20px;padding:0;accent-color:#2272e5}
+form button,form button:first-of-type{min-height:27px;padding:2px 10px;border:1px solid #999;border-radius:2px;background:#f5f5f5;color:#111;font-size:13px;font-weight:400}
+form button:hover{background:#e9e9f7;filter:none}
+#subject{margin:24px 0 6px;font-size:25px;font-weight:700;color:#111}
+#status{color:#30395d;font-size:14px}
+main{max-width:none;margin:0;padding:0}
+#tree{min-height:320px;padding:12px 18px 28px;border:0;border-radius:0;background:#fff;box-shadow:none}
+.person rect{fill:#f5f5ff;stroke:#686bf0;stroke-width:2;rx:0;filter:drop-shadow(4px 4px 0 #ececec)}
+.person:hover rect,.person:focus rect{fill:#ececff;stroke:#383fd9}
+.person text{font:14px Arial,"Microsoft YaHei",sans-serif;fill:#10183a}
+.line{stroke:#202749;stroke-width:2}.join{fill:#fff;stroke:#686bf0;stroke-width:2}.arrow{fill:#202749}
+#relations{max-width:1100px;margin:10px auto 40px;padding:0 35px;border:0;border-radius:0;background:#fff;box-shadow:none}
+#relations li{color:#141b40;text-align:center;font-size:14px}
+#relations a{color:#283af0;font-weight:400;text-decoration:underline}

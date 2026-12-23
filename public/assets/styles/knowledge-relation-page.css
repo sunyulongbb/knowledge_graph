@@ -1,4 +1,15 @@
 #knowledgeRelationPage { display:none; min-width:0; min-height:0; background:var(--surface-0); }
+body.home-tree-active #applicationHomePanel{display:grid !important;}
+#knowledgeTreePage{display:none;min-width:0;min-height:0;background:var(--surface-0)}
+body.home-tree-active #knowledgeTreePage{display:block;grid-column:2;grid-row:1;min-height:calc(100dvh - 80px)}
+body.home-tree-active #knowledgeExplorePage{display:none !important}
+#knowledgeTreePage iframe{display:block;width:100%;height:calc(100dvh - 80px);min-height:650px;border:0;background:var(--surface-0)}
+.knowledge-visual-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 22px;border-bottom:1px solid var(--border);background:var(--surface-0)}
+.knowledge-visual-toolbar .detail-breadcrumbs{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.knowledge-visual-toolbar .detail-breadcrumbs strong{color:var(--fg);font-weight:600}
+.knowledge-visual-toolbar .detail-open-graph.active{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface-0))}
+#knowledgeRelationPage>.relation-page-heading [data-back]{display:none}
+#knowledgeTreePage iframe{height:calc(100dvh - 135px)}
 body.home-relation-active #knowledgeRelationPage { display:flex; flex-direction:column; grid-column:2; grid-row:1; }
 .relation-page-heading { display:flex; flex-direction:row; flex-shrink:0; position:static; align-items:center; flex-wrap:wrap; gap:12px; padding:18px 24px; border-bottom:1px solid var(--border); background:var(--surface-0); }
 .relation-page-heading > div { flex:1; min-width:160px; }

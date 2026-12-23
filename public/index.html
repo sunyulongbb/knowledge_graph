@@ -14,7 +14,7 @@
   </style>
   <title>知识库</title>
   <script src="/assets/scripts/browser-compat.js?v=20261218-lan"></script>
-  <script src="/assets/scripts/application-scope.js?v=20261120-topics"></script>
+  <script src="/assets/scripts/application-scope.js?v=20261223-tree-route"></script>
 
   <script>
     // Apply sidebar width before the first paint, including responsive defaults.
@@ -3711,6 +3711,7 @@
               </div>
               <div class="detail-entity-navigation" role="group" aria-label="切换实体">
                 <button id="btnDetailOpenGraph" class="btn detail-open-graph" type="button" title="查看当前知识的关系图"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i><span>关系图</span></button>
+                <button id="btnDetailOpenTree" class="btn detail-open-graph" type="button" title="查看当前知识的树图"><i class="fa-solid fa-sitemap" aria-hidden="true"></i><span>树图</span></button>
                 <button id="btnDetailDeleteKnowledge" class="btn danger" type="button" hidden><i class="fa-solid fa-trash-can" aria-hidden="true"></i> 删除知识</button>
                 <button id="btnDetailEditKnowledge" class="btn" type="button" hidden><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> 编辑知识</button>
                 <button id="btnDetailPrevious" class="btn" type="button" disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 上一个</button>
@@ -5482,6 +5483,7 @@
       "joined_type",
       "big_bang",
       "knowledge_graph",
+      "knowledge_tree",
       "learning",
       "topics",
       "knowledge_detail",
@@ -7033,6 +7035,7 @@
           return;
         }
         if (normalized === 'knowledge_graph') { window.loadKnowledgeRelation?.(targetNodeIdRaw); if (!skipRouteUpdate) syncHashForView(normalized, {nodeId:targetNodeIdRaw,includeNode:Boolean(targetNodeIdRaw),replace:replaceRoute}); return; }
+        if (normalized === 'knowledge_tree') { window.loadKnowledgeTree?.(targetNodeIdRaw); if (!skipRouteUpdate) syncHashForView(normalized, {nodeId:targetNodeIdRaw,includeNode:Boolean(targetNodeIdRaw),replace:replaceRoute}); return; }
         if (normalized === 'big_bang') { window.loadKnowledgeBigBang?.(); return; }
         if (normalized === 'topics') { window.loadTopics?.(); return; }
         if (normalized === 'learning') { window.loadKnowledgeLearning?.(); return; }
@@ -7164,8 +7167,9 @@
       const isProfile = normalized === 'profile';
       const isAppSearch = normalized === 'app_search';
       const isAppHome = normalized === 'app_home';
-      const isExplore = normalized === 'joined_type' || normalized === 'app_explore' || normalized === 'big_bang' || normalized === 'knowledge_graph';
+      const isExplore = normalized === 'joined_type' || normalized === 'app_explore' || normalized === 'big_bang' || normalized === 'knowledge_graph' || normalized === 'knowledge_tree';
       document.body.classList.toggle('home-relation-active', normalized === 'knowledge_graph');
+      document.body.classList.toggle('home-tree-active', normalized === 'knowledge_tree');
       document.body.classList.toggle('home-big-bang-active', normalized === 'big_bang');
       const isTopics = normalized === 'topics';
       if (isTopics) window.loadTopics?.();
@@ -7193,6 +7197,7 @@
       if (normalized === 'app_explore' || normalized === 'joined_type') window.loadKnowledgeExplore?.();
       if (normalized === 'big_bang') window.loadKnowledgeBigBang?.();
       if (normalized === 'knowledge_graph') window.loadKnowledgeRelation?.(targetNodeIdRaw);
+      if (normalized === 'knowledge_tree') window.loadKnowledgeTree?.(targetNodeIdRaw);
       if (isLearning) window.loadKnowledgeLearning?.();
       if (isAppSearch) window.loadApplicationSearch?.();
       const userProfilePanel = document.getElementById('userProfilePanel');
@@ -7464,7 +7469,7 @@
       if (!skipRouteUpdate) {
         let routeNode = "";
         let includeNode = false;
-        routeNode = ['shorts','knowledge_graph'].includes(normalized) ? targetNodeIdRaw : usesEntityRouteNode
+        routeNode = ['shorts','knowledge_graph','knowledge_tree'].includes(normalized) ? targetNodeIdRaw : usesEntityRouteNode
           ? targetNodeIdRaw ||
             (window.kbSelectedRowId || "").trim() ||
             (document.getElementById("fId")?.value || "").trim() ||
@@ -7556,10 +7561,15 @@
       btnViewClean.addEventListener("click", (e) => { e.preventDefault(); setViewMode("clean"); });
 
     document.getElementById('btnDetailOpenGraph')?.addEventListener('click', () => {
-      const id=String(window.kbActiveDetailRouteId || window.kbActiveDetailNodeId || window.kbDetailCurrentCrumb?.id || '').trim();
+      const id=String(window.kbActiveDetailRouteId || window.kbActiveDetailNodeId || window.kbDetailCurrentCrumb?.id || document.getElementById('fId')?.value || new URLSearchParams(location.hash.slice(1)).get('node') || '').trim();
       if (!id) return;
       const view=window.kbViewMode === 'knowledge_detail' ? 'knowledge_graph' : 'vis';
       setViewMode(view, {targetNodeId:id});
+    });
+    document.getElementById('btnDetailOpenTree')?.addEventListener('click', () => {
+      const id=String(window.kbActiveDetailRouteId || window.kbActiveDetailNodeId || window.kbDetailCurrentCrumb?.id || document.getElementById('fId')?.value || new URLSearchParams(location.hash.slice(1)).get('node') || '').trim();
+      if (!id) return;
+      setViewMode('knowledge_tree', {targetNodeId:id});
     });
     if (btnDetailBack)
       btnDetailBack.addEventListener("click", (e) => {
@@ -16909,6 +16919,8 @@
 
   <script src="/assets/scripts/knowledge-learning.js?v=20261111-copy-cleanup"></script>
   <script src="/assets/scripts/knowledge-relation-page.js?v=20261111-close-collapses"></script>
+  <script src="/assets/scripts/knowledge-tree-page.js?v=20261223-route"></script>
+  <script src="/assets/scripts/knowledge-visual-toolbar.js"></script>
   <script src="/assets/scripts/knowledge-big-bang.js?v=20261112-view-counts"></script>
   <script src="/assets/scripts/knowledge-explore.js?v=20261217-topic-rows"></script>
   <script src="/assets/scripts/application-pages.js?v=20261222-reading"></script>

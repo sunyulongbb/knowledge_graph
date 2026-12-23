@@ -72,6 +72,10 @@ export async function serveStaticRoute(req: Request, pathname: string) {
     return new Response(Bun.file("public/sparql.html"), { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 
+  if (pathname === "/knowledge-tree" || pathname === "/knowledge-tree.html") {
+    return makeResponse(Bun.file("public/knowledge-tree.html"));
+  }
+
   if (pathname === "/kb" || pathname === "/") {
     const url = new URL(req.url);
     if (url.searchParams.get("tool") === "sparql") {
