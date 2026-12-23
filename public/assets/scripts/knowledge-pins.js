@@ -2,6 +2,16 @@
   let items=[],database='',sequence=0;
   let exploreScope=null;
   let homeScope=null;
+  let viewer=null;
+  function openPinned(visible,start){
+    if(!viewer){viewer=document.createElement('dialog');viewer.className='knowledge-pinned-viewer';viewer.innerHTML='<button type="button" class="pin-viewer-close" aria-label="关闭">×</button><div class="pin-viewer-stage"><button type="button" class="pin-viewer-arrow" data-step="-1" aria-label="上一个">‹</button><div class="pin-viewer-preview" data-preview="-1"></div><article class="pin-viewer-current"></article><div class="pin-viewer-preview" data-preview="1"></div><button type="button" class="pin-viewer-arrow" data-step="1" aria-label="下一个">›</button></div>';document.body.append(viewer);viewer.querySelector('.pin-viewer-close').onclick=()=>viewer.close();viewer.addEventListener('click',event=>{if(event.target===viewer)viewer.close()});}
+    let index=start;
+    const media=item=>{const found=window.homeKnowledgeMediaViewer?.collectMedia?.(item)||[];const first=found.find(entry=>entry.kind==='video'||entry.kind==='image');return first?{url:first.url,video:first.kind==='video'}:{url:item.cover||item.image||'',video:false}};
+    const fill=(host,item,active)=>{host.replaceChildren();if(!item)return;const asset=media(item),frame=document.createElement('div');frame.className='pin-viewer-media';if(asset.url){const element=document.createElement(asset.video?'video':'img');element.src=asset.url;if(asset.video){element.controls=active;element.autoplay=active;element.muted=true;element.playsInline=true}else element.alt='';frame.append(element)}else frame.textContent=item.name||item.label||'置顶知识';const caption=document.createElement('div');caption.className='pin-viewer-caption';caption.textContent=item.name||item.label||'置顶知识';host.append(frame,caption);if(active){const link=document.createElement('button');link.type='button';link.className='pin-viewer-detail';link.textContent='查看详情';link.onclick=()=>{viewer.close();window.setViewMode('knowledge_detail',{targetNodeId:item.id||item._id})};host.append(link)}};
+    const show=()=>{fill(viewer.querySelector('.pin-viewer-current'),visible[index],true);for(const offset of [-1,1])fill(viewer.querySelector(`[data-preview="${offset}"]`),visible[index+offset],false);viewer.querySelectorAll('[data-step]').forEach(button=>button.disabled=!visible[index+Number(button.dataset.step)])};
+    viewer.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{index+=Number(button.dataset.step);show()});viewer.onkeydown=event=>{if(event.key==='ArrowLeft'&&index>0){index--;show()}if(event.key==='ArrowRight'&&index<visible.length-1){index++;show()}};
+    show();viewer.showModal();
+  }
   const matchesScope=(item,scope)=>!scope||(item.categoryIds||item.categories||item.class_ids||[]).some(id=>scope.has(typeof id==='object'?id.id:id));
   function render(feed=document.querySelector('#applicationHomePanel .is-for-you-feed'),visible=items.filter(item=>matchesScope(item,homeScope))){
     if(!feed)return;
@@ -30,11 +40,14 @@
     row.addEventListener('pointerup',endDrag);row.addEventListener('pointercancel',endDrag);row.addEventListener('lostpointercapture',endDrag);
     row.addEventListener('pointerleave',()=>{if(drag&&!drag.moved)drag=null;});
     row.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();}},true);
-    visible.forEach(item=>{const button=document.createElement('button');button.type='button';const name=item.name||item.label||'未命名知识';button.title=name;const circle=document.createElement('span');circle.className='knowledge-pinned-cover';circle.textContent=Array.from(name).slice(0,2).join('');
+    visible.forEach((item,index)=>{const button=document.createElement('button');button.type='button';const name=item.name||item.label||'未命名知识';button.title=name;const circle=document.createElement('span');circle.className='knowledge-pinned-cover';circle.textContent=Array.from(name).slice(0,2).join('');
+      const media=window.homeKnowledgeMediaViewer?.collectMedia?.(item)||[];
+      let videos=item.videos;try{if(typeof videos==='string')videos=JSON.parse(videos)}catch{}
+      if(media.some(entry=>entry.kind==='video')||Boolean(item.video||item.video_url)||(Array.isArray(videos)&&videos.length>0)){circle.classList.add('has-video');button.setAttribute('aria-label',`${name}，含视频`)}
       let images=item.images;try{if(typeof images==='string')images=JSON.parse(images);}catch{}
       const cover=item.cover||(Array.isArray(images)?images[0]:'')||item.image;
       if(typeof cover==='string'&&cover){try{const url=new URL(cover,location.origin);if(['http:','https:'].includes(url.protocol)){const img=document.createElement('img');img.src=url.href;img.alt='';img.loading='lazy';img.onerror=()=>img.remove();circle.append(img);}}catch{}}
-      const title=document.createElement('strong');title.textContent=name;button.append(circle,title);button.onclick=()=>window.setViewMode('knowledge_detail',{targetNodeId:item.id||item._id});row.append(button);
+      const title=document.createElement('strong');title.textContent=name;button.append(circle,title);button.onclick=()=>openPinned(visible,index);row.append(button);
     });
     section.append(row);feed.prepend(section);
   }
